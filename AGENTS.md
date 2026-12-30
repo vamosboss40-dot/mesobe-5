@@ -31,6 +31,10 @@ For custom branding, keep `server/plugins/agent-native-email-branding.ts` aligne
   default; add one only when the user asks.
 - Use `navigate` when supported and `view-screen` for a fresh read of visible details; basic navigation is already in `<current-screen>`.
 
+## Admin overview
+
+The signed Telegram admin-only overview reports unique users, completed social claims, and credited ad-task completions (all-time and today in UTC). Pending and cancelled ad sessions do not count.
+
 ## Telegram broadcasts
 
 The `/admin/broadcasts` UI creates text or uploaded-image messages for registered bot users. Existing wallet users are backfilled once; future recipients are captured when the webhook receives `/start`, and users who block the bot are excluded from later broadcasts. `create-telegram-broadcast`, `list-telegram-broadcasts`, `process-telegram-broadcast-batch`, `retry-failed-telegram-deliveries`, and `resolve-telegram-broadcast-delivery` are UI-only actions (`agentTool: false`) and require signed Telegram admin headers. The multipart `POST /api/admin/broadcast-image` route also checks `requireAdmin` and fails closed when durable file storage is unavailable. Delivery is batched and persisted; do not automatically retry `sending`/`uncertain` deliveries because Telegram may already have accepted them. A retry of an uncertain delivery can duplicate a message and requires an explicit admin confirmation.
