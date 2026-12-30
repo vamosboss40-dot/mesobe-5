@@ -1,0 +1,44 @@
+import { defineAction } from "@agent-native/core/action";
+import { z } from "zod";
+
+import { listTelegramBroadcasts } from "../server/lib/telegram-broadcasts.js";
+import { requireBroadcastAdmin } from "./_broadcast-auth.js";
+
+const item = z.object({
+  id: z.string(),
+  message: z.string(),
+  imageUrl: z.string().nullable(),
+  createdBy: z.string(),
+  createdAt: z.number(),
+  completedAt: z.number().nullable(),
+  total: z.number().int(),
+  queued: z.number().int(),
+  sending: z.number().int(),
+  sent: z.number().int(),
+  failed: z.number().int(),
+  uncertain: z.number().int(),
+  uncertainDeliveries: z.array(
+    z.object({
+      id: z.string(),
+      broadcastId: z.string(),
+      telegramId: z.string(),
+      status: z.string(),
+      lastError: z.string().nullable(),
+    }),
+  ),
+});
+const outputSchema = z.object({ broadcasts: z.array(item) });
+
+export default defineAction({
+  title: "List Telegram broadcasts",
+  description:
+    "List the 100 most recent Telegram bot broadcasts and their queued, sent, failed, and uncertain delivery counts.",
+  agentTool: false,
+  schema: z.object({}),
+  outputSchema,
+  http: { method: "GET" },
+  run: async (_args, ctx) => {
+    await requireBroadcastAdmin(ctx?.requestHeaders);
+    return { broadcasts: await listTelegramBroadcasts() };
+  },
+});

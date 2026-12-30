@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: mesob-coin
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm build
+    startCommand: pnpm migrate:production && pnpm start
+    healthCheckPath: /_agent-native/ping
+    envVars:
+      - key: NODE_VERSION
+        value: 22.22.0
+      - key: NODE_ENV
+        value: production
+      - key: NITRO_PRESET
+        value: node
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        generateValue: true
+      - key: ADSGRAM_REWARD_SECRET
+        sync: false
+      - key: ADSGRAM_REWARD_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_INT_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_SPIN_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_TASK_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_GATE_BLOCK_ID
+        sync: false
+      - key: ADSGRAM_DEBUG
+        value: "false"
