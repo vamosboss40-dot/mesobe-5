@@ -29,6 +29,7 @@ const links = [
   { to: "/admin/withdrawals", label: "Withdrawals", icon: IconCreditCardPay },
   { to: "/admin/redeem-codes", label: "Redeem codes", icon: IconTicket },
   { to: "/admin/social-tasks", label: "Social tasks", icon: IconSpeakerphone },
+  { to: "/admin/social-rewards", label: "Campaign rewards", icon: IconCoin },
   { to: "/admin/ad-providers", label: "Ad providers", icon: IconSettings },
   { to: "/admin/broadcasts", label: "Broadcasts", icon: IconMessage },
 ];

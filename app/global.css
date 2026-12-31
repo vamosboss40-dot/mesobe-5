@@ -2493,10 +2493,29 @@
   gap: 12px;
 }
 .admin-provider-card {
+  display: grid;
+  gap: 16px;
   padding: 17px;
   border: 1px solid #1d3d22;
   border-radius: 16px;
   background: linear-gradient(135deg, #0c2811, #07190c 78%, #1d160c);
+}
+.admin-reward-field {
+  display: grid;
+  gap: 8px;
+  color: #d5e1d1;
+  font-size: 13px;
+  font-weight: 700;
+}
+.admin-reward-field input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #315327;
+  border-radius: 10px;
+  color: #f2f7ef;
+  background: #07190c;
+  font: inherit;
 }
 .admin-provider-card-head {
   display: flex;

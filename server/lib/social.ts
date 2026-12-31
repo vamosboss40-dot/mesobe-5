@@ -5,6 +5,7 @@ import { getDb, schema } from "../db.js";
 import { json } from "./mesobe.js";
 import { takeRateLimit } from "./rate-limit.js";
 import { creditReferrerCommission } from "./referrals.js";
+import { getSocialTaskRewardSettings } from "./social-task-reward-settings.js";
 import {
   getBotId,
   getChat,
@@ -140,7 +141,9 @@ export async function createCampaign(
   input: { kind?: "channel" | "bot"; chat: string; targetJoins: number },
 ) {
   await assertNotBlocked(owner);
-  const escrow = CHANNEL_JOIN_REWARD_MESOBE * input.targetJoins;
+  const rewards = await getSocialTaskRewardSettings();
+  const reward = input.kind === "bot" ? rewards.bot : rewards.channel;
+  const escrow = reward * input.targetJoins;
   const needed = escrow + Math.floor((escrow * platformFeePercent()) / 100);
   const [wallet] = await getDb()
     .select({ balance: mesobeWallets.balance })
@@ -163,7 +166,7 @@ export async function createCampaign(
         chatId: null,
         chatTitle: `@${username}`,
         chatUsername: username,
-        rewardPerJoin: CHANNEL_JOIN_REWARD_MESOBE,
+        rewardPerJoin: reward,
         targetJoins: input.targetJoins,
         feePercent: platformFeePercent(),
         createdAt: Date.now(),
@@ -219,7 +222,7 @@ export async function createCampaign(
       chatId,
       chatTitle: chat.title ?? ref,
       chatUsername: chat.username ?? null,
-      rewardPerJoin: CHANNEL_JOIN_REWARD_MESOBE,
+      rewardPerJoin: reward,
       targetJoins: input.targetJoins,
       feePercent: platformFeePercent(),
       createdAt: now,
@@ -577,7 +580,11 @@ export async function listOwnedCampaigns(owner: string) {
     .where(eq(socialCampaigns.ownerTelegramId, owner))
     .orderBy(desc(socialCampaigns.createdAt))
     .limit(50);
-  return { feePercent: platformFeePercent(), campaigns };
+  return {
+    feePercent: platformFeePercent(),
+    rewards: await getSocialTaskRewardSettings(),
+    campaigns,
+  };
 }
 
 export async function listExternalCampaigns() {

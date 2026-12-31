@@ -106,6 +106,7 @@ const PUBLIC_PATHS = [
   "/admin/withdrawals",
   "/admin/redeem-codes",
   "/admin/social-tasks",
+  "/admin/social-rewards",
   "/admin/ad-providers",
   "/admin/broadcasts",
 ];

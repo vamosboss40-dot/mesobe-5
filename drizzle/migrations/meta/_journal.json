@@ -127,6 +127,13 @@
       "when": 1798703240922,
       "tag": "0017_cooing_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798705757695,
+      "tag": "0018_petite_deathbird",
+      "breakpoints": true
     }
   ]
 }

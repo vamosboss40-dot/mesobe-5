@@ -407,3 +407,10 @@ export const adProviderSettings = pgTable("ad_provider_settings", {
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   updatedBy: text("updated_by").notNull(),
 });
+
+export const socialTaskRewardSettings = pgTable("social_task_reward_settings", {
+  kind: text("kind").primaryKey(),
+  reward: integer("reward").notNull(),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  updatedBy: text("updated_by").notNull(),
+});

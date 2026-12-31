@@ -30,6 +30,8 @@ vi.mock("./telegram-bot.js", async () => {
   };
 });
 
+const { setSocialTaskReward, getSocialTaskRewardSettings } =
+  await import("./social-task-reward-settings.js");
 const {
   claimJoinReward,
   claimRefund,
@@ -287,6 +289,32 @@ describe("social campaign escrow", () => {
       .from(socialCampaigns)
       .where(eq(socialCampaigns.id, campaign.id));
     expect(after).toMatchObject({ completedCount: 1, escrowRemaining: 27 });
+  });
+
+  it("uses separately configured rewards for new channel and bot tasks", async () => {
+    await setSocialTaskReward("channel", 31, "admin-1");
+    await setSocialTaskReward("bot", 43, "admin-1");
+
+    const channel = await createCampaign(OWNER, {
+      kind: "channel",
+      chat: "@testchan",
+      targetJoins: 1,
+    });
+    const bot = await createCampaign(OWNER, {
+      kind: "bot",
+      chat: "@mesobebot",
+      targetJoins: 1,
+    });
+
+    expect(channel.rewardPerJoin).toBe(31);
+    expect(bot.rewardPerJoin).toBe(43);
+    expect(await getSocialTaskRewardSettings()).toEqual({
+      channel: 31,
+      bot: 43,
+    });
+
+    await setSocialTaskReward("channel", 27, "admin-1");
+    await setSocialTaskReward("bot", 27, "admin-1");
   });
 
   it("flags a campaign after repeated reports from different users", async () => {
