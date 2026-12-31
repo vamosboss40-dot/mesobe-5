@@ -1,4 +1,4 @@
-CREATE TABLE "telegram_broadcast_image_uploads" (
+CREATE TABLE IF NOT EXISTS "telegram_broadcast_image_uploads" (
 	"id" text PRIMARY KEY NOT NULL,
 	"created_by" text NOT NULL,
 	"telegram_file_id" text NOT NULL,
@@ -9,7 +9,7 @@ CREATE TABLE "telegram_broadcast_image_uploads" (
 	"used_at" bigint
 );
 --> statement-breakpoint
-ALTER TABLE "telegram_broadcasts" ADD COLUMN "telegram_file_id" text;--> statement-breakpoint
-ALTER TABLE "telegram_broadcasts" ADD COLUMN "telegram_chat_id" text;--> statement-breakpoint
-ALTER TABLE "telegram_broadcasts" ADD COLUMN "telegram_message_id" integer;--> statement-breakpoint
-ALTER TABLE "telegram_broadcasts" ADD COLUMN "image_mime_type" text;
+ALTER TABLE "telegram_broadcasts" ADD COLUMN IF NOT EXISTS "telegram_file_id" text;--> statement-breakpoint
+ALTER TABLE "telegram_broadcasts" ADD COLUMN IF NOT EXISTS "telegram_chat_id" text;--> statement-breakpoint
+ALTER TABLE "telegram_broadcasts" ADD COLUMN IF NOT EXISTS "telegram_message_id" integer;--> statement-breakpoint
+ALTER TABLE "telegram_broadcasts" ADD COLUMN IF NOT EXISTS "image_mime_type" text;
