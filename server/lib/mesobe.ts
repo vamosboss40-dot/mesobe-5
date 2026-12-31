@@ -230,7 +230,7 @@ export async function startSession(telegramId: string, adType: AdType) {
   const now = Date.now();
   const { cap, sessionMs, reward, cooldownMs } = RULES[adType];
   if (!(await isAdProviderEnabled("adsgram"))) {
-    return json({ error: "Adsgram is currently disabled." }, 503);
+    return json({ error: "Mesob Ad1 is currently disabled." }, 503);
   }
   if (!adsgramConfig().blockIds[adType]) {
     return json({ error: "This ad is not set up yet." }, 503);

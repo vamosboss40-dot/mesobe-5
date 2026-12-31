@@ -15,7 +15,7 @@ const DAILY_CAP = 25;
 
 export async function startMonetagSession(telegramId: string) {
   if (!(await isAdProviderEnabled("monetag"))) {
-    return json({ error: "Monetag is currently disabled." }, 503);
+    return json({ error: "Mesob Ad2 is currently disabled." }, 503);
   }
 
   const now = Date.now();
@@ -52,12 +52,12 @@ export async function startMonetagSession(telegramId: string) {
     )
     .orderBy(adViews.creditedAt);
   if (credited.length >= DAILY_CAP) {
-    return json({ error: "You reached the 12h limit for Monetag ads." }, 429);
+    return json({ error: "You reached the 12h limit for Mesob Ad2 ads." }, 429);
   }
   const lastCreditedAt = credited[credited.length - 1]?.creditedAt ?? 0;
   if (now - lastCreditedAt < COOLDOWN_MS) {
     return json(
-      { error: "Please wait a minute before the next Monetag ad." },
+      { error: "Please wait a minute before the next Mesob Ad2 ad." },
       429,
     );
   }

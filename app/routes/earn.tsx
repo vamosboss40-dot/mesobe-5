@@ -70,7 +70,7 @@ async function waitForTadsSdk() {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error(
-    "TADS rewarded API did not become available from the root script.",
+    "Mesob Ad3 rewarded API did not become available from the root script.",
   );
 }
 
@@ -86,8 +86,8 @@ export function meta() {
 }
 
 const adOffers = [
-  { adType: "reward", name: "Adsgram Rewards" },
-  { adType: "int", name: "Adsgram Int" },
+  { adType: "reward", name: "Mesob Ad1 Rewards" },
+  { adType: "int", name: "Mesob Ad1 Int" },
 ] as const;
 
 const missions = [
@@ -177,7 +177,7 @@ export default function EarnRoute() {
           setMonetagMessage(
             failure instanceof Error
               ? failure.message
-              : "Monetag SDK could not load.",
+              : "Mesob Ad2 SDK could not load.",
           );
         }
       });
@@ -190,7 +190,7 @@ export default function EarnRoute() {
     if (adTab !== "monetag" || !monetagEnabled || !statusLoaded) return;
     let mounted = true;
     setMonetagSessionId(null);
-    setMonetagMessage("Preparing Monetag reward…");
+    setMonetagMessage("Preparing Mesob Ad2 reward…");
     void fetch(appPath("/api/monetag/session"), {
       method: "POST",
       headers: {
@@ -202,10 +202,10 @@ export default function EarnRoute() {
       .then(async (response) => {
         const result = await response.json().catch(() => ({}));
         if (!response.ok)
-          throw new Error(result.error ?? "Monetag is unavailable.");
+          throw new Error(result.error ?? "Mesob Ad2 is unavailable.");
         if (mounted) {
           setMonetagSessionId(result.sessionId);
-          setMonetagMessage("Monetag reward is ready.");
+          setMonetagMessage("Mesob Ad2 reward is ready.");
         }
       })
       .catch((failure: unknown) => {
@@ -213,7 +213,7 @@ export default function EarnRoute() {
           setMonetagMessage(
             failure instanceof Error
               ? failure.message
-              : "Monetag is unavailable.",
+              : "Mesob Ad2 is unavailable.",
           );
         }
       });
@@ -227,7 +227,7 @@ export default function EarnRoute() {
     const sessionId = monetagSessionId;
 
     setMonetagShowing(true);
-    setMonetagMessage(`Opening Monetag ${format} ad…`);
+    setMonetagMessage(`Opening Mesob Ad2 ${format} ad…`);
     try {
       const event = await (format === "popup"
         ? monetagShow({ type: "pop", ymid: sessionId })
@@ -249,12 +249,12 @@ export default function EarnRoute() {
         await new Promise((resolve) => setTimeout(resolve, 1500));
       }
       await refetch();
-      setMonetagMessage("Reward is waiting for Monetag server confirmation.");
+      setMonetagMessage("Reward is waiting for server confirmation.");
     } catch (failure) {
       setMonetagMessage(
         failure instanceof Error
-          ? `Monetag ad could not be verified: ${failure.message}`
-          : "Monetag ad could not be verified.",
+          ? `Mesob Ad2 ad could not be verified: ${failure.message}`
+          : "Mesob Ad2 ad could not be verified.",
       );
     } finally {
       setMonetagShowing(false);
@@ -274,7 +274,7 @@ export default function EarnRoute() {
         await waitForPaint();
         const panel = document.getElementById("earn-panel-tads");
         if (!panel?.isConnected || panel.getClientRects().length === 0) {
-          throw new Error("The active TADS tab is not visible.");
+          throw new Error("The active Mesob Ad3 tab is not visible.");
         }
 
         const sdk = await waitForTadsSdk();
@@ -290,7 +290,7 @@ export default function EarnRoute() {
               setTadsController(null);
               setTadsShowing(false);
               setTadsMessage(
-                "No TADS rewarded ad is available right now. Please try again later.",
+                "No Mesob Ad3 rewarded ad is available right now. Please try again later.",
               );
               setTadsLoading(false);
             }
@@ -300,14 +300,14 @@ export default function EarnRoute() {
             tadsLog("reward impression callback", { adId });
             if (mounted) {
               setTadsMessage(
-                `Ad viewed. +${MESOBE_PER_AD} MESOBE is pending TADS confirmation.`,
+                `Ad viewed. +${MESOBE_PER_AD} MESOBE is pending Mesob Ad3 confirmation.`,
               );
             }
           },
         });
         if (!mounted || noFill) return;
         setTadsController(controller);
-        setTadsMessage("TADS fullscreen rewarded ad is ready.");
+        setTadsMessage("Mesob Ad3 fullscreen rewarded ad is ready.");
         tadsLog("controller initialized for placement 14890");
       } catch (failure) {
         tadsLog("init error", failure);
@@ -315,8 +315,8 @@ export default function EarnRoute() {
           setTadsController(null);
           setTadsMessage(
             failure instanceof Error
-              ? `TADS could not load an ad: ${failure.message}`
-              : "TADS could not load an ad. Please try again.",
+              ? `Mesob Ad3 could not load an ad: ${failure.message}`
+              : "Mesob Ad3 could not load an ad. Please try again.",
           );
         }
       } finally {
@@ -347,7 +347,9 @@ export default function EarnRoute() {
           !container?.isConnected ||
           container.getClientRects().length === 0
         ) {
-          throw new Error("The active TADS static placement is not visible.");
+          throw new Error(
+            "The active Mesob Ad3 sponsored placement is not visible.",
+          );
         }
 
         const sdk = await waitForTadsSdk();
@@ -376,7 +378,7 @@ export default function EarnRoute() {
             );
             if (mounted) {
               setStaticTadsMessage(
-                `Click recorded. +${MESOBE_PER_AD} MESOBE is pending TADS confirmation.`,
+                `Click recorded. +${MESOBE_PER_AD} MESOBE is pending Mesob Ad3 confirmation.`,
               );
             }
           },
@@ -391,7 +393,7 @@ export default function EarnRoute() {
         if (mounted && !noFill) {
           setStaticTadsState("ready");
           setStaticTadsMessage(
-            "Sponsored content is ready. Rewards are confirmed by TADS.",
+            "Sponsored content is ready. Rewards are confirmed by Mesob Ad3.",
           );
         }
       } catch (failure) {
@@ -428,15 +430,15 @@ export default function EarnRoute() {
         tadsLog("showAd resolved without reward callback");
       } else {
         setTadsMessage(
-          `Ad viewed. +${MESOBE_PER_AD} MESOBE is pending TADS confirmation.`,
+          `Ad viewed. +${MESOBE_PER_AD} MESOBE is pending Mesob Ad3 confirmation.`,
         );
         tadsLog("showAd resolved with reward callback");
       }
     } catch (failure) {
       setTadsMessage(
         failure instanceof Error
-          ? `TADS ad could not be shown: ${failure.message}`
-          : "TADS ad could not be shown. Please try again.",
+          ? `Mesob Ad3 ad could not be shown: ${failure.message}`
+          : "Mesob Ad3 ad could not be shown. Please try again.",
       );
       tadsLog("showAd error", failure);
     } finally {
@@ -622,7 +624,7 @@ export default function EarnRoute() {
                   aria-controls="earn-panel-adsgram"
                   onClick={() => setAdTab("adsgram")}
                 >
-                  Adsgram
+                  Mesob Ad1
                 </button>
               )}
               {monetagEnabled && (
@@ -634,7 +636,7 @@ export default function EarnRoute() {
                   aria-controls="earn-panel-monetag"
                   onClick={() => setAdTab("monetag")}
                 >
-                  Monetag
+                  Mesob Ad2
                 </button>
               )}
               {tadsEnabled && (
@@ -646,7 +648,7 @@ export default function EarnRoute() {
                   aria-controls="earn-panel-tads"
                   onClick={() => setAdTab("tads")}
                 >
-                  TADS
+                  Mesob Ad3
                 </button>
               )}
             </div>
@@ -671,7 +673,7 @@ export default function EarnRoute() {
                   {error.message}
                 </p>
               )}
-              <section className="ad-offers" aria-label="Adsgram offers">
+              <section className="ad-offers" aria-label="Mesob Ad1 offers">
                 {adOffers.map(({ adType, name }) => {
                   const offer = status?.offers[adType];
                   const wait = offer?.resetsAt ? offer.resetsAt - serverNow : 0;
@@ -761,14 +763,14 @@ export default function EarnRoute() {
               <p className="ad-unavailable" role="status">
                 {monetagMessage ||
                   (monetagReady
-                    ? "Preparing Monetag reward…"
-                    : "Loading Monetag ads…")}
+                    ? "Preparing Mesob Ad2 reward…"
+                    : "Loading Mesob Ad2 ads…")}
               </p>
-              <section className="ad-offers" aria-label="Monetag offers">
+              <section className="ad-offers" aria-label="Mesob Ad2 offers">
                 {(
                   [
-                    ["popup", "Monetag Popup"],
-                    ["interstitial", "Monetag Interstitial"],
+                    ["popup", "Mesob Ad2 Popup"],
+                    ["interstitial", "Mesob Ad2 Interstitial"],
                   ] as const
                 ).map(([format, name]) => (
                   <article className="ad-offer" key={format}>
@@ -778,7 +780,7 @@ export default function EarnRoute() {
                     </div>
                     <div className="ad-offer-info">
                       <h3>{name}</h3>
-                      <p>Reward confirmed by Monetag</p>
+                      <p>Reward confirmed by Mesob Ad2</p>
                       <span className="task-reward">
                         <IconCoin size={17} /> +{MESOBE_PER_AD}
                       </span>
@@ -847,7 +849,7 @@ export default function EarnRoute() {
               >
                 <div className="tads-static-heading">
                   <span>Sponsored</span>
-                  <span className="tads-static-tag">TADS · STATIC</span>
+                  <span className="tads-static-tag">MESOB AD3 · STATIC</span>
                 </div>
                 {staticTadsState !== "empty" && (
                   <div

@@ -13,18 +13,18 @@ const providers: {
 }[] = [
   {
     id: "adsgram",
-    name: "Adsgram",
-    description: "Rewarded, interstitial, task and spin ads.",
+    name: "Mesob Ad1",
+    description: "Rewarded, interstitial, task and spin ad formats.",
   },
   {
     id: "monetag",
-    name: "Monetag",
+    name: "Mesob Ad2",
     description: "Rewarded popup and in-app interstitial ads.",
   },
   {
     id: "tads",
-    name: "TADS",
-    description: "Fullscreen rewarded ads in the TADS tab on the Earn page.",
+    name: "Mesob Ad3",
+    description: "Fullscreen rewarded ads and sponsored placements.",
   },
 ];
 
@@ -33,7 +33,7 @@ export function meta() {
     { title: "Ad providers · Mesobe Earn" },
     {
       name: "description",
-      content: "Manage Adsgram, Monetag and TADS availability",
+      content: "Manage Mesob ad provider availability",
     },
   ];
 }
