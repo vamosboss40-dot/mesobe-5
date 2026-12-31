@@ -188,8 +188,10 @@ export default function AdminBroadcastsRoute() {
       return;
     }
     setUploading(true);
+    let phase = image ? "Image upload" : "Broadcast creation";
     try {
       const uploaded = image ? await uploadImage(image) : null;
+      phase = "Broadcast creation";
       const created = await create.mutateAsync({
         message: text,
         imageUploadId: uploaded?.imageUploadId ?? null,
@@ -202,9 +204,7 @@ export default function AdminBroadcastsRoute() {
       void queryClient.invalidateQueries({ queryKey: ["telegram-broadcasts"] });
     } catch (error) {
       setMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not create the broadcast.",
+        `${phase}: ${error instanceof Error ? error.message : "Could not create the broadcast."}`,
       );
     } finally {
       setUploading(false);

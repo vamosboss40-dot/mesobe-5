@@ -40,6 +40,31 @@ export default defineAction({
         errorCode: "broadcast_caption_too_long",
       });
     }
-    return createTelegramBroadcast(adminId, { message, imageUploadId });
+    try {
+      return await createTelegramBroadcast(adminId, { message, imageUploadId });
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      if (detail === "Broadcast image upload is missing or expired.") {
+        fail(detail, {
+          errorCode: "broadcast_image_upload_expired",
+          statusCode: 409,
+        });
+      }
+      if (
+        /telegram_broadcast_image_uploads|telegram_file_id|image_mime_type/i.test(
+          detail,
+        )
+      ) {
+        fail(
+          "Broadcast image storage is not ready. Apply database migration 0019 and try again.",
+          { errorCode: "broadcast_storage_not_ready", statusCode: 503 },
+        );
+      }
+      console.error("[telegram-broadcast] create failed", detail);
+      fail("Could not create the broadcast. Try again or contact support.", {
+        errorCode: "broadcast_create_failed",
+        statusCode: 500,
+      });
+    }
   },
 });

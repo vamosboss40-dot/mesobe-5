@@ -80,11 +80,14 @@ export default defineEventHandler(async (event) => {
         ? `Telegram status ${error.status ?? "unknown"}`
         : "Unexpected error",
     );
-    if (error instanceof TelegramApiError && error.status === 503) {
-      return json({ error: error.message }, 503);
+    if (error instanceof TelegramApiError) {
+      return json({ error: error.message }, error.status ?? 503);
     }
     return json(
-      { error: "Image upload to the private Telegram channel failed." },
+      {
+        error:
+          "Broadcast image storage is unavailable. Confirm database migration 0019 is applied.",
+      },
       503,
     );
   }
