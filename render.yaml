@@ -30,6 +30,8 @@ services:
         sync: false
       - key: MONETAG_POSTBACK_SECRET
         sync: false
+      - key: ONCLICKA_POSTBACK_SECRET
+        sync: false
       - key: ADSGRAM_REWARD_BLOCK_ID
         sync: false
       - key: ADSGRAM_INT_BLOCK_ID

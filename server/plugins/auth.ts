@@ -9,6 +9,7 @@ export default createAuthPlugin({
   publicPaths: [
     "/api/adsgram",
     "/api/monetag",
+    "/api/onclicka",
     "/api/access",
     "/api/telegram/webhook",
     "/api/tads",

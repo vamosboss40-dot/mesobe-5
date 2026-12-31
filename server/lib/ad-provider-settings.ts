@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 
 import { getDb, schema } from "../db.js";
 
-export type AdProvider = "adsgram" | "monetag" | "tads";
+export type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads";
 export type AdProviderSettings = Record<AdProvider, boolean>;
 
 const { adProviderSettings } = schema;
@@ -12,12 +12,14 @@ export async function getAdProviderSettings(): Promise<AdProviderSettings> {
   const settings: AdProviderSettings = {
     adsgram: true,
     monetag: false,
+    onclicka: false,
     tads: true,
   };
   for (const row of rows) {
     if (
       row.provider === "adsgram" ||
       row.provider === "monetag" ||
+      row.provider === "onclicka" ||
       row.provider === "tads"
     ) {
       settings[row.provider] = row.enabled;

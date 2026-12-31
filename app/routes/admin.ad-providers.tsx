@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { walletApi } from "@/lib/wallet";
 
-type AdProvider = "adsgram" | "monetag" | "tads";
+type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
 const providers: {
@@ -27,8 +27,13 @@ const providers: {
     description: "Fullscreen rewarded ads and sponsored placements.",
   },
   {
-    id: null,
+    id: "onclicka",
     name: "Mesob Ad4",
+    description: "TMA rewarded video ads with server-confirmed rewards.",
+  },
+  {
+    id: null,
+    name: "Mesob Ad5",
     description:
       "Statistics API received. Ad-serving SDK and reward verification are still needed.",
   },

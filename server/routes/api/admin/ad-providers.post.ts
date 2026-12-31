@@ -6,7 +6,7 @@ import { json } from "../../../lib/mesobe.js";
 import { requireAdmin } from "../../../lib/wallet.js";
 
 const body = z.object({
-  provider: z.enum(["adsgram", "monetag", "tads"]),
+  provider: z.enum(["adsgram", "monetag", "onclicka", "tads"]),
   enabled: z.boolean(),
 });
 
