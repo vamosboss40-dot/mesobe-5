@@ -160,7 +160,7 @@ export default function AdminSocialTasksRoute() {
   };
 
   return (
-    <AdminShell title="Social task management">
+    <AdminShell title="Social task management" requirePageAccess={false}>
       <div className="admin-social-task-layout">
         <form
           className="admin-create-card"

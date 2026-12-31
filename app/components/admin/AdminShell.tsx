@@ -36,9 +36,11 @@ const links = [
 export function AdminShell({
   title,
   children,
+  requirePageAccess = true,
 }: {
   title: string;
   children: ReactNode;
+  requirePageAccess?: boolean;
 }) {
   const access = useAdminAccess();
 
@@ -81,7 +83,9 @@ export function AdminShell({
               <span>OPERATIONS</span>
               <h1>{title}</h1>
             </div>
-            {access.isPending ? (
+            {!requirePageAccess ? (
+              children
+            ) : access.isPending ? (
               <div className="admin-notice" role="status">
                 Checking admin access…
               </div>
