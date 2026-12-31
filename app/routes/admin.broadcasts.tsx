@@ -1,13 +1,14 @@
 import { appPath } from "@agent-native/core/client/api-path";
-import { callAction, useActionMutation } from "@agent-native/core/client/hooks";
+import { useActionMutation } from "@agent-native/core/client/hooks";
 import { IconBroadcast, IconPhoto, IconSend } from "@tabler/icons-react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { getTelegramInitData } from "@/lib/telegram";
+import { walletApi } from "@/lib/wallet";
 
 interface Broadcast {
   id: string;
@@ -63,16 +64,16 @@ export default function AdminBroadcastsRoute() {
   const access = useAdminAccess();
   const list = useQuery({
     queryKey: ["telegram-broadcasts"],
-    queryFn: () =>
-      callAction(
-        "list-telegram-broadcasts",
-        {},
-        { method: "GET", headers: headers() },
-      ),
+    queryFn: () => walletApi<BroadcastList>("admin/broadcasts"),
     enabled: access.data?.isAdmin === true,
     retry: false,
   });
-  const create = useActionMutation("create-telegram-broadcast", { headers });
+  const create = useMutation({
+    mutationFn: (input: { message: string; imageUploadId: string | null }) =>
+      walletApi<{ id: string; total: number }>("admin/broadcasts", {
+        body: input,
+      }),
+  });
   const processBatch = useActionMutation("process-telegram-broadcast-batch", {
     headers,
   });
