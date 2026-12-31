@@ -9,6 +9,7 @@ interface AdsgramGateLinkProps {
   children: ReactNode;
   className?: string;
   current?: boolean;
+  gate?: boolean;
   onNavigate?: () => void;
 }
 
@@ -17,6 +18,7 @@ export function AdsgramGateLink({
   children,
   className,
   current = false,
+  gate = false,
   onNavigate,
 }: AdsgramGateLinkProps) {
   const navigate = useNavigate();
@@ -90,7 +92,13 @@ export function AdsgramGateLink({
             return;
           }
           event.preventDefault();
-          if (location.pathname !== to) void transition();
+          if (location.pathname === to) return;
+          if (!gate) {
+            navigate(to);
+            onNavigate?.();
+            return;
+          }
+          void transition();
         }}
       >
         {children}

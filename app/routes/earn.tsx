@@ -904,7 +904,7 @@ export default function EarnRoute() {
             <IconUsers size={23} stroke={1.8} />
             <span>Refer</span>
           </AdsgramGateLink>
-          <AdsgramGateLink to="/profile">
+          <AdsgramGateLink to="/profile" gate>
             <IconUser size={23} stroke={1.8} />
             <span>Profile</span>
           </AdsgramGateLink>

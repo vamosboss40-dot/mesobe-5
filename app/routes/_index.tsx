@@ -411,6 +411,7 @@ export default function HomeRoute() {
                 }
                 className={label === "Home" ? "selected" : ""}
                 current={label === "Home"}
+                gate={label === "Profile"}
                 onNavigate={() =>
                   label === "Home" &&
                   window.scrollTo({ top: 0, behavior: "smooth" })
