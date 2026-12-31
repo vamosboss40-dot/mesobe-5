@@ -1,4 +1,5 @@
-import { and, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import type { PrivateBlobHandle } from "@agent-native/core/private-blob";
+import { and, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { CHANNEL_JOIN_REWARD_MESOBE } from "../../shared/economics.js";
 import { getDb, schema } from "../db.js";
@@ -20,6 +21,8 @@ const {
   rewardEvents,
   socialCampaigns,
   socialTaskClaims,
+  socialTaskProofUploads,
+  socialTaskSubmissions,
   telegramBlocklist,
 } = schema;
 
@@ -227,6 +230,104 @@ export async function createCampaign(
   return campaign!;
 }
 
+export function normalizePlatformUrl(
+  input: string,
+  kind: "tiktok" | "instagram",
+) {
+  let url: URL;
+  try {
+    url = new URL(input.trim());
+  } catch {
+    throw new SocialError("Enter a valid profile or post URL.", 400);
+  }
+  const domains = kind === "tiktok" ? ["tiktok.com"] : ["instagram.com"];
+  if (
+    url.protocol !== "https:" ||
+    !domains.some(
+      (domain) =>
+        url.hostname === domain || url.hostname.endsWith(`.${domain}`),
+    ) ||
+    url.username ||
+    url.password
+  ) {
+    throw new SocialError(`Enter a valid ${kind} HTTPS link.`, 400);
+  }
+  return url.toString();
+}
+
+export async function createExternalCampaign(
+  owner: string,
+  input: {
+    kind: "tiktok" | "instagram";
+    title: string;
+    taskUrl: string;
+    targetJoins: number;
+  },
+) {
+  const taskUrl = normalizePlatformUrl(input.taskUrl, input.kind);
+  const escrow = CHANNEL_JOIN_REWARD_MESOBE * input.targetJoins;
+  const fee = Math.floor((escrow * platformFeePercent()) / 100);
+  const debit = escrow + fee;
+  const now = Date.now();
+  return getDb().transaction(async (tx) => {
+    await ensureWallet(tx, owner);
+    const [wallet] = await tx
+      .update(mesobeWallets)
+      .set({ balance: sql`${mesobeWallets.balance} - ${debit}` })
+      .where(
+        and(
+          eq(mesobeWallets.telegramId, owner),
+          gte(mesobeWallets.balance, debit),
+        ),
+      )
+      .returning({ balance: mesobeWallets.balance });
+    if (!wallet) {
+      throw new SocialError(
+        `You need ${debit} MESOBE to fund this task. Top up, then swap to MESOBE.`,
+        402,
+      );
+    }
+
+    const [campaign] = await tx
+      .insert(socialCampaigns)
+      .values({
+        id: crypto.randomUUID(),
+        ownerTelegramId: owner,
+        kind: input.kind,
+        chatId: null,
+        chatTitle: input.title.trim(),
+        chatUsername: null,
+        taskUrl,
+        rewardPerJoin: CHANNEL_JOIN_REWARD_MESOBE,
+        targetJoins: input.targetJoins,
+        feePercent: platformFeePercent(),
+        feeAmount: fee,
+        escrowTotal: escrow,
+        escrowRemaining: escrow,
+        status: "active",
+        createdAt: now,
+        updatedAt: now,
+      })
+      .returning();
+    await tx.insert(campaignDeposits).values({
+      id: crypto.randomUUID(),
+      campaignId: campaign!.id,
+      telegramId: owner,
+      amount: debit,
+      feeAmount: fee,
+      createdAt: now,
+    });
+    await writeLedger(tx, {
+      eventKey: `campaign-fund:${campaign!.id}`,
+      telegramId: owner,
+      adType: "campaign",
+      source: "escrow",
+      amount: -debit,
+    });
+    return campaign!;
+  });
+}
+
 export async function fundCampaign(owner: string, id: string) {
   await assertNotBlocked(owner);
   return getDb().transaction(async (tx) => {
@@ -393,6 +494,7 @@ const PUBLIC_CAMPAIGN_FIELDS = {
   chatTitle: socialCampaigns.chatTitle,
   kind: socialCampaigns.kind,
   chatUsername: socialCampaigns.chatUsername,
+  taskUrl: socialCampaigns.taskUrl,
   rewardPerJoin: socialCampaigns.rewardPerJoin,
   targetJoins: socialCampaigns.targetJoins,
   completedCount: socialCampaigns.completedCount,
@@ -425,10 +527,29 @@ export async function listActiveCampaigns(telegramId: string) {
         ),
       ),
     );
+  const submissions = await db
+    .select({
+      campaignId: socialTaskSubmissions.campaignId,
+      status: socialTaskSubmissions.status,
+    })
+    .from(socialTaskSubmissions)
+    .where(
+      and(
+        eq(socialTaskSubmissions.telegramId, telegramId),
+        inArray(
+          socialTaskSubmissions.campaignId,
+          campaigns.map((campaign) => campaign.id),
+        ),
+      ),
+    );
   const claimed = new Set(claims.map((claim) => claim.campaignId));
+  const submissionStatus = new Map(
+    submissions.map((submission) => [submission.campaignId, submission.status]),
+  );
   return campaigns.map((campaign) => ({
     ...campaign,
     claimed: claimed.has(campaign.id),
+    submissionStatus: submissionStatus.get(campaign.id) ?? null,
   }));
 }
 
@@ -440,6 +561,281 @@ export async function listOwnedCampaigns(owner: string) {
     .orderBy(desc(socialCampaigns.createdAt))
     .limit(50);
   return { feePercent: platformFeePercent(), campaigns };
+}
+
+export async function listExternalCampaigns() {
+  return getDb()
+    .select()
+    .from(socialCampaigns)
+    .where(inArray(socialCampaigns.kind, ["tiktok", "instagram"]))
+    .orderBy(desc(socialCampaigns.createdAt))
+    .limit(100);
+}
+
+export async function submitSocialTaskProof(
+  telegramId: string,
+  id: string,
+  input: { profileUrl: string; proofUploadId: string },
+) {
+  await assertNotBlocked(telegramId);
+  const db = getDb();
+  const [campaign] = await db
+    .select()
+    .from(socialCampaigns)
+    .where(eq(socialCampaigns.id, id));
+  if (
+    !campaign ||
+    campaign.status !== "active" ||
+    (campaign.kind !== "tiktok" && campaign.kind !== "instagram")
+  ) {
+    throw new SocialError("This task is not available.", 409);
+  }
+  if (campaign.ownerTelegramId === telegramId) {
+    throw new SocialError("You cannot complete your own task.", 400);
+  }
+  if (campaign.escrowRemaining < campaign.rewardPerJoin) {
+    throw new SocialError("This task has no reward left.", 409);
+  }
+  const profileUrl = normalizePlatformUrl(input.profileUrl, campaign.kind);
+  return db.transaction(async (tx) => {
+    const [upload] = await tx
+      .select()
+      .from(socialTaskProofUploads)
+      .where(
+        and(
+          eq(socialTaskProofUploads.id, input.proofUploadId),
+          eq(socialTaskProofUploads.telegramId, telegramId),
+          isNull(socialTaskProofUploads.usedAt),
+        ),
+      );
+    if (!upload)
+      throw new SocialError("Upload the task screenshot again.", 400);
+    let handle: PrivateBlobHandle;
+    try {
+      handle = JSON.parse(upload.screenshotHandle) as PrivateBlobHandle;
+    } catch {
+      throw new SocialError("Upload the task screenshot again.", 400);
+    }
+    if (
+      handle.opaque !== true ||
+      handle.metadata?.purpose !== "social-task-proof"
+    ) {
+      throw new SocialError("Upload the task screenshot again.", 400);
+    }
+
+    const [existing] = await tx
+      .select({
+        id: socialTaskSubmissions.id,
+        status: socialTaskSubmissions.status,
+      })
+      .from(socialTaskSubmissions)
+      .where(
+        and(
+          eq(socialTaskSubmissions.campaignId, id),
+          eq(socialTaskSubmissions.telegramId, telegramId),
+        ),
+      );
+    if (existing?.status === "pending" || existing?.status === "approved") {
+      throw new SocialError("You already submitted proof for this task.", 409);
+    }
+    const now = Date.now();
+    const [usedUpload] = await tx
+      .update(socialTaskProofUploads)
+      .set({ usedAt: now })
+      .where(
+        and(
+          eq(socialTaskProofUploads.id, upload.id),
+          isNull(socialTaskProofUploads.usedAt),
+        ),
+      )
+      .returning({ id: socialTaskProofUploads.id });
+    if (!usedUpload)
+      throw new SocialError("Upload the task screenshot again.", 409);
+
+    if (existing) {
+      await tx
+        .update(socialTaskSubmissions)
+        .set({
+          profileUrl,
+          screenshotHandle: upload.screenshotHandle,
+          status: "pending",
+          createdAt: now,
+          reviewedAt: null,
+          reviewedBy: null,
+          reviewNote: null,
+        })
+        .where(eq(socialTaskSubmissions.id, existing.id));
+    } else {
+      await tx.insert(socialTaskSubmissions).values({
+        id: crypto.randomUUID(),
+        campaignId: id,
+        telegramId,
+        profileUrl,
+        screenshotHandle: upload.screenshotHandle,
+        status: "pending",
+        createdAt: now,
+      });
+    }
+    return { submitted: true };
+  });
+}
+
+export async function listSocialTaskSubmissions(
+  status: "pending" | "approved" | "rejected",
+) {
+  return getDb()
+    .select({
+      id: socialTaskSubmissions.id,
+      campaignId: socialTaskSubmissions.campaignId,
+      telegramId: socialTaskSubmissions.telegramId,
+      profileUrl: socialTaskSubmissions.profileUrl,
+      screenshotHandle: socialTaskSubmissions.screenshotHandle,
+      status: socialTaskSubmissions.status,
+      createdAt: socialTaskSubmissions.createdAt,
+      reviewNote: socialTaskSubmissions.reviewNote,
+      title: socialCampaigns.chatTitle,
+      kind: socialCampaigns.kind,
+      reward: socialCampaigns.rewardPerJoin,
+    })
+    .from(socialTaskSubmissions)
+    .innerJoin(
+      socialCampaigns,
+      eq(socialTaskSubmissions.campaignId, socialCampaigns.id),
+    )
+    .where(eq(socialTaskSubmissions.status, status))
+    .orderBy(desc(socialTaskSubmissions.createdAt))
+    .limit(50);
+}
+
+export async function getSocialTaskSubmission(id: string) {
+  const [submission] = await getDb()
+    .select({ screenshotHandle: socialTaskSubmissions.screenshotHandle })
+    .from(socialTaskSubmissions)
+    .where(eq(socialTaskSubmissions.id, id));
+  return submission;
+}
+
+export async function reviewSocialTaskSubmission(
+  admin: string,
+  id: string,
+  action: "approve" | "reject",
+  note: string | null,
+) {
+  return getDb().transaction(async (tx) => {
+    const [submission] = await tx
+      .select()
+      .from(socialTaskSubmissions)
+      .where(eq(socialTaskSubmissions.id, id));
+    if (!submission) throw new SocialError("Submission not found.", 404);
+    if (submission.status !== "pending") {
+      throw new SocialError("This submission was already reviewed.", 409);
+    }
+    if (action === "reject") {
+      const [rejected] = await tx
+        .update(socialTaskSubmissions)
+        .set({
+          status: "rejected",
+          reviewedAt: Date.now(),
+          reviewedBy: admin,
+          reviewNote: note,
+        })
+        .where(
+          and(
+            eq(socialTaskSubmissions.id, id),
+            eq(socialTaskSubmissions.status, "pending"),
+          ),
+        )
+        .returning({ id: socialTaskSubmissions.id });
+      if (!rejected)
+        throw new SocialError("This submission was already reviewed.", 409);
+      return { status: "rejected" as const };
+    }
+
+    const [campaign] = await tx
+      .select()
+      .from(socialCampaigns)
+      .where(eq(socialCampaigns.id, submission.campaignId));
+    if (!campaign || campaign.status !== "active") {
+      throw new SocialError("The task is no longer active.", 409);
+    }
+    const reward = campaign.rewardPerJoin;
+    const [updated] = await tx
+      .update(socialCampaigns)
+      .set({
+        escrowRemaining: sql`${socialCampaigns.escrowRemaining} - ${reward}`,
+        completedCount: sql`${socialCampaigns.completedCount} + 1`,
+        updatedAt: Date.now(),
+      })
+      .where(
+        and(
+          eq(socialCampaigns.id, campaign.id),
+          eq(socialCampaigns.status, "active"),
+          gte(socialCampaigns.escrowRemaining, reward),
+          sql`${socialCampaigns.completedCount} < ${socialCampaigns.targetJoins}`,
+        ),
+      )
+      .returning({
+        escrowRemaining: socialCampaigns.escrowRemaining,
+        completedCount: socialCampaigns.completedCount,
+        targetJoins: socialCampaigns.targetJoins,
+      });
+    if (!updated) throw new SocialError("This task has no reward left.", 409);
+
+    const [approved] = await tx
+      .update(socialTaskSubmissions)
+      .set({
+        status: "approved",
+        reviewedAt: Date.now(),
+        reviewedBy: admin,
+        reviewNote: note,
+      })
+      .where(
+        and(
+          eq(socialTaskSubmissions.id, id),
+          eq(socialTaskSubmissions.status, "pending"),
+        ),
+      )
+      .returning({ id: socialTaskSubmissions.id });
+    if (!approved)
+      throw new SocialError("This submission was already reviewed.", 409);
+
+    const claimId = crypto.randomUUID();
+    await tx.insert(socialTaskClaims).values({
+      id: claimId,
+      campaignId: campaign.id,
+      telegramId: submission.telegramId,
+      amount: reward,
+      createdAt: Date.now(),
+    });
+    if (
+      updated.escrowRemaining < reward ||
+      updated.completedCount >= updated.targetJoins
+    ) {
+      await tx
+        .update(socialCampaigns)
+        .set({ status: "completed", updatedAt: Date.now() })
+        .where(eq(socialCampaigns.id, campaign.id));
+    }
+    await ensureWallet(tx, submission.telegramId);
+    await tx
+      .update(mesobeWallets)
+      .set({ balance: sql`${mesobeWallets.balance} + ${reward}` })
+      .where(eq(mesobeWallets.telegramId, submission.telegramId));
+    await writeLedger(tx, {
+      eventKey: `social:${claimId}`,
+      telegramId: submission.telegramId,
+      adType: "social",
+      source: campaign.kind,
+      amount: reward,
+    });
+    await creditReferrerCommission(
+      tx,
+      submission.telegramId,
+      reward,
+      `social:${claimId}`,
+    );
+    return { status: "approved" as const, reward };
+  });
 }
 
 export async function claimJoinReward(telegramId: string, id: string) {
@@ -467,6 +863,12 @@ export async function claimJoinReward(telegramId: string, id: string) {
   }
   if (campaign.ownerTelegramId === telegramId) {
     throw new SocialError("You cannot complete your own task.", 400);
+  }
+  if (campaign.kind === "tiktok" || campaign.kind === "instagram") {
+    throw new SocialError(
+      "Submit proof for this task and wait for admin review.",
+      409,
+    );
   }
   if (campaign.escrowRemaining < campaign.rewardPerJoin) {
     throw new SocialError("This task has no reward left.", 409);
@@ -612,6 +1014,12 @@ export async function verifyJoinTask(telegramId: string, id: string) {
       ),
     );
   if (existing) return { verified: false, reason: "already_claimed" };
+  if (campaign.kind === "tiktok" || campaign.kind === "instagram") {
+    throw new SocialError(
+      "Submit proof for this task and wait for admin review.",
+      409,
+    );
+  }
   if (campaign.kind === "bot") return { verified: true, selfReported: true };
 
   let memberStatus: string;

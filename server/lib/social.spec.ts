@@ -38,10 +38,19 @@ const {
   changeCampaignStatus,
   reportCampaign,
   verifyJoinTask,
+  createExternalCampaign,
+  submitSocialTaskProof,
+  reviewSocialTaskSubmission,
 } = await import("./social.js");
 const { schema } = await import("../db.js");
-const { mesobeWallets, rewardEvents, socialCampaigns, socialTaskClaims } =
-  schema;
+const {
+  mesobeWallets,
+  rewardEvents,
+  socialCampaigns,
+  socialTaskClaims,
+  socialTaskProofUploads,
+  socialTaskSubmissions,
+} = schema;
 
 const OWNER = "111";
 const MEMBER_A = "222";
@@ -183,6 +192,77 @@ describe("social campaign escrow", () => {
       keys.length,
     );
     expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  it("requires admin proof review before external-task MESOBE is credited", async () => {
+    const campaign = await createExternalCampaign(OWNER, {
+      kind: "tiktok",
+      title: "Follow our account",
+      taskUrl: "https://www.tiktok.com/@mesobe",
+      targetJoins: 2,
+    });
+    expect(campaign).toMatchObject({
+      kind: "tiktok",
+      status: "active",
+      taskUrl: "https://www.tiktok.com/@mesobe",
+      escrowRemaining: 54,
+    });
+
+    const makeUpload = async (id: string) => {
+      await db()
+        .insert(socialTaskProofUploads)
+        .values({
+          id,
+          telegramId: MEMBER_A,
+          screenshotHandle: JSON.stringify({
+            id: `blob-${id}`,
+            provider: "test",
+            opaque: true,
+            encrypted: false,
+            metadata: { purpose: "social-task-proof", telegramId: MEMBER_A },
+          }),
+          createdAt: Date.now(),
+        });
+      return id;
+    };
+
+    await submitSocialTaskProof(MEMBER_A, campaign.id, {
+      profileUrl: "https://www.tiktok.com/@member",
+      proofUploadId: await makeUpload("proof-reject-1"),
+    });
+    const [pending] = await db()
+      .select()
+      .from(socialTaskSubmissions)
+      .where(eq(socialTaskSubmissions.campaignId, campaign.id));
+    await reviewSocialTaskSubmission(
+      "admin-1",
+      pending!.id,
+      "reject",
+      "Need clearer proof.",
+    );
+    expect(await balanceOf(MEMBER_A)).toBe(27);
+
+    await submitSocialTaskProof(MEMBER_A, campaign.id, {
+      profileUrl: "https://www.tiktok.com/@member",
+      proofUploadId: await makeUpload("proof-approve-2"),
+    });
+    const [retry] = await db()
+      .select()
+      .from(socialTaskSubmissions)
+      .where(eq(socialTaskSubmissions.campaignId, campaign.id));
+    const result = await reviewSocialTaskSubmission(
+      "admin-1",
+      retry!.id,
+      "approve",
+      null,
+    );
+    expect(result).toEqual({ status: "approved", reward: 27 });
+    expect(await balanceOf(MEMBER_A)).toBe(54);
+    const [after] = await db()
+      .select()
+      .from(socialCampaigns)
+      .where(eq(socialCampaigns.id, campaign.id));
+    expect(after).toMatchObject({ completedCount: 1, escrowRemaining: 27 });
   });
 
   it("flags a campaign after repeated reports from different users", async () => {

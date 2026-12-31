@@ -1,5 +1,7 @@
 import {
+  IconBrandInstagram,
   IconBrandTelegram,
+  IconBrandTiktok,
   IconCircleCheck,
   IconCoin,
   IconDotsVertical,
@@ -7,8 +9,14 @@ import {
 } from "@tabler/icons-react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import type { FormEvent } from "react";
 
-import { channelLink, socialApi, type SocialCampaign } from "@/lib/social";
+import {
+  channelLink,
+  socialApi,
+  uploadSocialTaskProof,
+  type SocialCampaign,
+} from "@/lib/social";
 
 const REPORT_REASONS = [
   { value: "spam", label: "Spam" },
@@ -39,6 +47,14 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
   const [joined, setJoined] = useState(false);
   const [verified, setVerified] = useState(false);
   const [claimedLocally, setClaimedLocally] = useState(false);
+  const [profileUrl, setProfileUrl] = useState("");
+  const [proofImage, setProofImage] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submissionPending, setSubmissionPending] = useState(
+    campaign.submissionStatus === "pending",
+  );
+  const externalTask =
+    campaign.kind === "tiktok" || campaign.kind === "instagram";
   const link = channelLink(campaign);
   const claimed = campaign.claimed || claimedLocally;
 
@@ -53,6 +69,35 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
       ? BOT_WAIT_SECONDS
       : Math.max(0, BOT_WAIT_SECONDS - Math.ceil((now - openedAt) / 1000));
   const botClaimBlocked = campaign.kind === "bot" && waitLeft > 0;
+
+  const submitProof = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!proofImage) {
+      onMessage("Choose a screenshot of the completed task.");
+      return;
+    }
+    if (proofImage.size > 8 * 1024 * 1024) {
+      onMessage("Choose a screenshot smaller than 8 MB.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const upload = await uploadSocialTaskProof(proofImage);
+      await socialApi(`campaigns/${campaign.id}/submit`, {
+        profileUrl,
+        proofUploadId: upload.uploadId,
+      });
+      setSubmissionPending(true);
+      onMessage("Proof submitted. MESOBE is added after admin approval.");
+      refresh();
+    } catch (error) {
+      onMessage(
+        error instanceof Error ? error.message : "Could not submit proof.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const refresh = () => {
     void queryClient.invalidateQueries({ queryKey: ["social-campaigns"] });
@@ -107,10 +152,16 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
   });
 
   return (
-    <article className="social-task-card">
+    <article
+      className={`social-task-card${externalTask && joined ? " social-task-card-proof" : ""}`}
+    >
       <span className="social-task-avatar" aria-hidden="true">
         {campaign.kind === "bot" ? (
           <IconRobot size={23} stroke={1.8} />
+        ) : campaign.kind === "instagram" ? (
+          <IconBrandInstagram size={23} stroke={1.8} />
+        ) : campaign.kind === "tiktok" ? (
+          <IconBrandTiktok size={23} stroke={1.8} />
         ) : (
           <IconBrandTelegram size={23} stroke={1.8} />
         )}
@@ -136,6 +187,45 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
         >
           <IconCircleCheck size={15} /> Done
         </button>
+      ) : submissionPending ? (
+        <span className="social-task-button social-task-review" role="status">
+          In review
+        </span>
+      ) : externalTask && joined ? (
+        <form
+          className="social-proof-form"
+          onSubmit={(event) => void submitProof(event)}
+        >
+          <label>
+            Your {campaign.kind === "tiktok" ? "TikTok" : "Instagram"} profile
+            link
+            <input
+              type="url"
+              value={profileUrl}
+              onChange={(event) => setProfileUrl(event.target.value)}
+              placeholder={`https://${campaign.kind}.com/@yourname`}
+              required
+            />
+          </label>
+          <label>
+            Screenshot proof
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={(event) =>
+                setProofImage(event.target.files?.[0] ?? null)
+              }
+              required
+            />
+          </label>
+          <button
+            className="social-task-button social-task-claim"
+            type="submit"
+            disabled={submitting}
+          >
+            {submitting ? "Submitting…" : "Submit for review"}
+          </button>
+        </form>
       ) : (
         <div className="social-task-actions">
           {!joined && !verified && link ? (
@@ -153,7 +243,7 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
                 }
               }}
             >
-              {campaign.kind === "bot" ? "Open" : "Join"}
+              {campaign.kind === "bot" || externalTask ? "Open" : "Join"}
             </a>
           ) : verified ? (
             <button

@@ -96,6 +96,7 @@ export const socialCampaigns = pgTable(
     chatId: text("chat_id"),
     chatTitle: text("chat_title").notNull(),
     chatUsername: text("chat_username"),
+    taskUrl: text("task_url"),
     rewardPerJoin: integer("reward_per_join").notNull(),
     targetJoins: integer("target_joins").notNull(),
     completedCount: integer("completed_count").notNull().default(0),
@@ -142,6 +143,40 @@ export const socialTaskClaims = pgTable(
     uniqueIndex("social_task_claims_campaign_user_idx").on(
       table.campaignId,
       table.telegramId,
+    ),
+  ],
+);
+
+export const socialTaskProofUploads = pgTable("social_task_proof_uploads", {
+  id: text("id").primaryKey(),
+  telegramId: text("telegram_id").notNull(),
+  screenshotHandle: text("screenshot_handle").notNull(),
+  createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  usedAt: bigint("used_at", { mode: "number" }),
+});
+
+export const socialTaskSubmissions = pgTable(
+  "social_task_submissions",
+  {
+    id: text("id").primaryKey(),
+    campaignId: text("campaign_id").notNull(),
+    telegramId: text("telegram_id").notNull(),
+    profileUrl: text("profile_url").notNull(),
+    screenshotHandle: text("screenshot_handle").notNull(),
+    status: text("status").notNull().default("pending"),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    reviewedAt: bigint("reviewed_at", { mode: "number" }),
+    reviewedBy: text("reviewed_by"),
+    reviewNote: text("review_note"),
+  },
+  (table) => [
+    uniqueIndex("social_task_submissions_campaign_user_idx").on(
+      table.campaignId,
+      table.telegramId,
+    ),
+    index("social_task_submissions_status_created_idx").on(
+      table.status,
+      table.createdAt,
     ),
   ],
 );

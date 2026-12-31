@@ -11,6 +11,7 @@ export function AdminConfirmDialog({
   description,
   confirmLabel,
   pending,
+  children,
   onOpenChange,
   onConfirm,
 }: {
@@ -19,6 +20,7 @@ export function AdminConfirmDialog({
   description: string;
   confirmLabel: string;
   pending: boolean;
+  children?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
@@ -27,6 +29,7 @@ export function AdminConfirmDialog({
       <DialogPopup className="admin-confirm-dialog">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
+        {children}
         <div className="admin-dialog-actions">
           <button
             className="admin-button admin-button-secondary"

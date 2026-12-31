@@ -5,6 +5,7 @@ import {
   IconSettings,
   IconCreditCardPay,
   IconShieldCheck,
+  IconSpeakerphone,
   IconTicket,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ const links = [
   { to: "/admin/deposits", label: "Deposits", icon: IconCoin },
   { to: "/admin/withdrawals", label: "Withdrawals", icon: IconCreditCardPay },
   { to: "/admin/redeem-codes", label: "Redeem codes", icon: IconTicket },
+  { to: "/admin/social-tasks", label: "Social tasks", icon: IconSpeakerphone },
   { to: "/admin/ad-providers", label: "Ad providers", icon: IconSettings },
   { to: "/admin/broadcasts", label: "Broadcasts", icon: IconMessage },
 ];

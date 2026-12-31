@@ -35,6 +35,10 @@ For custom branding, keep `server/plugins/agent-native-email-branding.ts` aligne
 
 The signed Telegram admin-only overview reports unique users, completed social claims, and credited ad-task completions (all-time and today in UTC). Pending and cancelled ad sessions do not count.
 
+## TikTok and Instagram social tasks
+
+Authorized admins manage external social tasks at `/admin/social-tasks`. `POST /api/admin/social-tasks` creates and funds a TikTok or Instagram task from the admin's MESOBE wallet using the standard campaign escrow and fee. Users submit a same-platform profile URL and a private screenshot through `POST /api/social/task-proof-image` returns a user-owned upload id; `POST /api/social/campaigns/:id/submit` consumes it together with the profile URL. Only pending proof is credited after `POST /api/admin/social-task-submissions/:id/review` approves it. Rejected proof can be submitted again. The resulting MESOBE goes to the user's wallet; cash/crypto withdrawal remains in the normal admin payout queue. Screenshot bytes use private blob storage and are never stored in SQL.
+
 ## Telegram broadcasts
 
 The `/admin/broadcasts` UI creates text or uploaded-image messages for registered bot users. Existing wallet users are backfilled once; future recipients are captured when the webhook receives `/start`, and users who block the bot are excluded from later broadcasts. `create-telegram-broadcast`, `list-telegram-broadcasts`, `process-telegram-broadcast-batch`, `retry-failed-telegram-deliveries`, and `resolve-telegram-broadcast-delivery` are UI-only actions (`agentTool: false`) and require signed Telegram admin headers. The multipart `POST /api/admin/broadcast-image` route also checks `requireAdmin` and fails closed when durable file storage is unavailable. Delivery is batched and persisted; do not automatically retry `sending`/`uncertain` deliveries because Telegram may already have accepted them. A retry of an uncertain delivery can duplicate a message and requires an explicit admin confirmation.

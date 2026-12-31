@@ -4,6 +4,7 @@ import {
   IconCoin,
   IconCreditCardPay,
   IconListCheck,
+  IconSpeakerphone,
   IconTicket,
   IconUsers,
   IconVideo,
@@ -163,6 +164,16 @@ export default function AdminIndexRoute() {
               : withdrawals.isError
                 ? "!"
                 : withdrawals.data.withdrawals.length}
+          </span>
+          <IconArrowUpRight className="admin-overview-arrow" size={19} />
+        </Link>
+        <Link className="admin-overview-card" to="/admin/social-tasks">
+          <span className="admin-overview-icon gold">
+            <IconSpeakerphone size={22} />
+          </span>
+          <span className="admin-overview-copy">
+            <strong>Social tasks</strong>
+            <span>Create TikTok and Instagram tasks and review proof</span>
           </span>
           <IconArrowUpRight className="admin-overview-arrow" size={19} />
         </Link>
