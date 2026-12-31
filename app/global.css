@@ -586,6 +586,23 @@
 .promo-card strong {
   font-size: 17px;
 }
+.social-promo-card {
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.social-promo-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: linear-gradient(135deg, #d62976, #6441a5);
+}
+.social-contact-panel .social-contact-link {
+  width: 100%;
+  text-align: center;
+}
 .promo-card p {
   margin-top: 3px;
   font-size: 13px;
