@@ -87,6 +87,9 @@ export default function AdminBroadcastsRoute() {
   const [caption, setCaption] = useState("");
   const [image, setImage] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
+  const [uploadPhase, setUploadPhase] = useState<"upload" | "create" | null>(
+    null,
+  );
   const [runningId, setRunningId] = useState<string | null>(null);
   const [stopRequested, setStopRequested] = useState(false);
   const [confirmRun, setConfirmRun] = useState<{
@@ -188,10 +191,12 @@ export default function AdminBroadcastsRoute() {
       return;
     }
     setUploading(true);
+    setUploadPhase(image ? "upload" : "create");
     let phase = image ? "Image upload" : "Broadcast creation";
     try {
       const uploaded = image ? await uploadImage(image) : null;
       phase = "Broadcast creation";
+      setUploadPhase("create");
       const created = await create.mutateAsync({
         message: text,
         imageUploadId: uploaded?.imageUploadId ?? null,
@@ -208,6 +213,7 @@ export default function AdminBroadcastsRoute() {
       );
     } finally {
       setUploading(false);
+      setUploadPhase(null);
     }
   };
 
@@ -311,8 +317,10 @@ export default function AdminBroadcastsRoute() {
             type="submit"
             disabled={uploading || create.isPending || runningId !== null}
           >
-            {uploading ? (
+            {uploading && uploadPhase === "upload" ? (
               "Uploading image…"
+            ) : uploading && uploadPhase === "create" ? (
+              "Creating broadcast…"
             ) : create.isPending ? (
               "Preparing broadcast…"
             ) : (
