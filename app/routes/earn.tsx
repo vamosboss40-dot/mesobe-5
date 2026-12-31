@@ -21,11 +21,14 @@ import { showAd } from "@/lib/adsgram";
 import { mesobeApi, useMesobeStatus } from "@/lib/mesobe";
 import { loadMonetagSdk } from "@/lib/monetag";
 import type { MonetagShow } from "@/lib/monetag";
+import { initOnclicka } from "@/lib/onclicka";
+import type { OnclickaShow } from "@/lib/onclicka";
 import { getTelegramInitData } from "@/lib/telegram";
 
 import type { AdType, MesobeStatus } from "../../shared/adsgram";
 import { MESOBE_PER_AD } from "../../shared/economics";
 import { MONETAG_ZONE_ID } from "../../shared/monetag";
+import { ONCLICKA_AD_CODE_ID, ONCLICKA_SPOT_ID } from "../../shared/onclicka";
 
 type TadsFullscreenController = {
   showAd(): Promise<unknown>;
@@ -108,12 +111,20 @@ export default function EarnRoute() {
   const [message, setMessage] = useState("");
   const [softLight, setSoftLight] = useState(false);
   const [playing, setPlaying] = useState<AdType | null>(null);
-  const [adTab, setAdTab] = useState<"adsgram" | "monetag" | "tads">("adsgram");
+  const [adTab, setAdTab] = useState<
+    "adsgram" | "monetag" | "onclicka" | "tads"
+  >("adsgram");
   const [monetagReady, setMonetagReady] = useState(false);
   const [monetagShow, setMonetagShow] = useState<MonetagShow | null>(null);
   const [monetagSessionId, setMonetagSessionId] = useState<string | null>(null);
   const [monetagShowing, setMonetagShowing] = useState(false);
   const [monetagMessage, setMonetagMessage] = useState("");
+  const [onclickaShow, setOnclickaShow] = useState<OnclickaShow | null>(null);
+  const [onclickaSessionId, setOnclickaSessionId] = useState<string | null>(
+    null,
+  );
+  const [onclickaShowing, setOnclickaShowing] = useState(false);
+  const [onclickaMessage, setOnclickaMessage] = useState("");
   const [tadsMessage, setTadsMessage] = useState("");
   const [tadsLoading, setTadsLoading] = useState(false);
   const [tadsShowing, setTadsShowing] = useState(false);
@@ -134,6 +145,7 @@ export default function EarnRoute() {
   const { data: status, error, refetch } = statusQuery;
   const adsgramEnabled = status?.adProviders.adsgram === true;
   const monetagEnabled = status?.adProviders.monetag === true;
+  const onclickaEnabled = status?.adProviders.onclicka === true;
   const tadsEnabled = status?.adProviders.tads === true;
   const statusLoaded = status !== undefined;
 
@@ -155,12 +167,16 @@ export default function EarnRoute() {
     const available = [
       adsgramEnabled ? "adsgram" : null,
       monetagEnabled ? "monetag" : null,
+      onclickaEnabled ? "onclicka" : null,
       tadsEnabled ? "tads" : null,
     ].filter(Boolean);
     if (!available.includes(adTab)) {
-      setAdTab((available[0] as "adsgram" | "monetag" | "tads") ?? "adsgram");
+      setAdTab(
+        (available[0] as "adsgram" | "monetag" | "onclicka" | "tads") ??
+          "adsgram",
+      );
     }
-  }, [adTab, adsgramEnabled, monetagEnabled, tadsEnabled]);
+  }, [adTab, adsgramEnabled, monetagEnabled, onclickaEnabled, tadsEnabled]);
 
   useEffect(() => {
     if (!monetagEnabled) return;
@@ -221,6 +237,103 @@ export default function EarnRoute() {
       mounted = false;
     };
   }, [adTab, monetagEnabled, statusLoaded]);
+
+  useEffect(() => {
+    if (adTab !== "onclicka" || !onclickaEnabled) return;
+    let mounted = true;
+    setOnclickaMessage("Loading Mesob Ad4 rewarded video…");
+    void initOnclicka()
+      .then((show) => {
+        if (mounted) {
+          setOnclickaShow(() => show);
+          setOnclickaMessage("Mesob Ad4 is ready.");
+        }
+      })
+      .catch((failure: unknown) => {
+        if (mounted) {
+          setOnclickaMessage(
+            failure instanceof Error
+              ? failure.message
+              : "Mesob Ad4 could not load.",
+          );
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [adTab, onclickaEnabled]);
+
+  useEffect(() => {
+    if (adTab !== "onclicka" || !onclickaEnabled || !statusLoaded) return;
+    let mounted = true;
+    setOnclickaSessionId(null);
+    void fetch(appPath("/api/onclicka/session"), {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-telegram-init-data": getTelegramInitData(),
+      },
+      body: "{}",
+    })
+      .then(async (response) => {
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok)
+          throw new Error(result.error ?? "Mesob Ad4 is unavailable.");
+        if (mounted) setOnclickaSessionId(result.sessionId);
+      })
+      .catch((failure: unknown) => {
+        if (mounted) {
+          setOnclickaMessage(
+            failure instanceof Error
+              ? failure.message
+              : "Mesob Ad4 is unavailable.",
+          );
+        }
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [adTab, onclickaEnabled, statusLoaded]);
+
+  async function showOnclickaAd() {
+    if (!onclickaShow || !onclickaSessionId || onclickaShowing) return;
+    const sessionId = onclickaSessionId;
+    setOnclickaShowing(true);
+    setOnclickaMessage("Opening Mesob Ad4 rewarded video…");
+    try {
+      await onclickaShow();
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const next = await mesobeApi<MesobeStatus>(
+          `status?sessionId=${sessionId}`,
+        );
+        if (next.sessionStatus === "credited") {
+          await refetch();
+          setOnclickaSessionId(null);
+          setOnclickaMessage(`+${MESOBE_PER_AD} MESOBE added.`);
+          return;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      await refetch();
+      setOnclickaMessage("Reward is waiting for server confirmation.");
+    } catch (failure) {
+      await fetch(appPath("/api/onclicka/session"), {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          "x-telegram-init-data": getTelegramInitData(),
+        },
+        body: JSON.stringify({ cancelSessionId: sessionId }),
+      });
+      setOnclickaMessage(
+        failure instanceof Error
+          ? `Mesob Ad4 ad could not be shown: ${failure.message}`
+          : "Mesob Ad4 ad could not be shown.",
+      );
+    } finally {
+      setOnclickaShowing(false);
+    }
+  }
 
   async function showMonetagAd(format: "popup" | "interstitial") {
     if (!monetagShow || !monetagSessionId || monetagShowing) return;
@@ -609,7 +722,10 @@ export default function EarnRoute() {
             </div>
           </section>
 
-          {(adsgramEnabled || monetagEnabled || tadsEnabled) && (
+          {(adsgramEnabled ||
+            monetagEnabled ||
+            onclickaEnabled ||
+            tadsEnabled) && (
             <div
               className="earn-ad-tabs"
               role="tablist"
@@ -649,6 +765,18 @@ export default function EarnRoute() {
                   onClick={() => setAdTab("tads")}
                 >
                   Mesob Ad3
+                </button>
+              )}
+              {onclickaEnabled && (
+                <button
+                  id="earn-tab-onclicka"
+                  className={adTab === "onclicka" ? "active" : ""}
+                  role="tab"
+                  aria-selected={adTab === "onclicka"}
+                  aria-controls="earn-panel-onclicka"
+                  onClick={() => setAdTab("onclicka")}
+                >
+                  Mesob Ad4
                 </button>
               )}
             </div>
@@ -802,6 +930,52 @@ export default function EarnRoute() {
                     </button>
                   </article>
                 ))}
+              </section>
+            </section>
+          ) : onclickaEnabled && adTab === "onclicka" ? (
+            <section
+              id="earn-panel-onclicka"
+              role="tabpanel"
+              aria-labelledby="earn-tab-onclicka"
+              className="tads-panel"
+            >
+              {onclickaMessage && (
+                <p className="ad-unavailable" role="status">
+                  {onclickaMessage}
+                </p>
+              )}
+              <section className="ad-offers" aria-label="Mesob Ad4 offers">
+                <article className="ad-offer">
+                  <span className="ad-status" aria-hidden="true" />
+                  <div className="monetag-logo" aria-hidden="true">
+                    4
+                  </div>
+                  <div className="ad-offer-info">
+                    <h3>Mesob Ad4 Rewarded Video</h3>
+                    <p>
+                      Code {ONCLICKA_AD_CODE_ID} · Spot {ONCLICKA_SPOT_ID} ·
+                      server confirmed
+                    </p>
+                    <span className="task-reward">
+                      <IconCoin size={17} /> +{MESOBE_PER_AD}
+                    </span>
+                  </div>
+                  <span className="ad-tag">AD</span>
+                  <button
+                    className="watch-button"
+                    type="button"
+                    disabled={
+                      !onclickaShow || !onclickaSessionId || onclickaShowing
+                    }
+                    onClick={() => void showOnclickaAd()}
+                  >
+                    {onclickaShowing
+                      ? "Verifying…"
+                      : onclickaShow && onclickaSessionId
+                        ? "Watch ads"
+                        : "Preparing…"}
+                  </button>
+                </article>
               </section>
             </section>
           ) : tadsEnabled && adTab === "tads" ? (

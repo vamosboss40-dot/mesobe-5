@@ -124,6 +124,7 @@ describe("creditPendingView", () => {
     expect(await getAdProviderSettings()).toEqual({
       adsgram: false,
       monetag: false,
+      onclicka: false,
       tads: true,
     });
     expect((await startSession("737373", "int")).status).toBe(503);
@@ -136,6 +137,7 @@ describe("creditPendingView", () => {
     expect(await getAdProviderSettings()).toEqual({
       adsgram: true,
       monetag: false,
+      onclicka: false,
       tads: false,
     });
     await setAdProviderEnabled("tads", true, "admin");

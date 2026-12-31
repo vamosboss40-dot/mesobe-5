@@ -48,5 +48,5 @@ export async function isAdProviderEnabled(provider: AdProvider) {
     .select({ enabled: adProviderSettings.enabled })
     .from(adProviderSettings)
     .where(eq(adProviderSettings.provider, provider));
-  return row?.enabled ?? true;
+  return row?.enabled ?? (provider === "adsgram" || provider === "tads");
 }
