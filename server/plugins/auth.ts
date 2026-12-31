@@ -8,6 +8,7 @@ export default createAuthPlugin({
   // Mini App users have no email login; these routes verify Telegram or the webhook secret themselves.
   publicPaths: [
     "/api/adsgram",
+    "/api/monetag",
     "/api/access",
     "/api/telegram/webhook",
     "/api/tads",

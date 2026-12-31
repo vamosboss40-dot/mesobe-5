@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { walletApi } from "@/lib/wallet";
 
-type AdProvider = "adsgram" | "tads";
+type AdProvider = "adsgram" | "monetag" | "tads";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
 const providers: {
@@ -17,6 +17,11 @@ const providers: {
     description: "Rewarded, interstitial, task and spin ads.",
   },
   {
+    id: "monetag",
+    name: "Monetag",
+    description: "Rewarded popup ads in the Monetag tab on the Earn page.",
+  },
+  {
     id: "tads",
     name: "TADS",
     description: "Fullscreen rewarded ads in the TADS tab on the Earn page.",
@@ -26,7 +31,10 @@ const providers: {
 export function meta() {
   return [
     { title: "Ad providers · Mesobe Earn" },
-    { name: "description", content: "Manage Adsgram and TADS availability" },
+    {
+      name: "description",
+      content: "Manage Adsgram, Monetag and TADS availability",
+    },
   ];
 }
 
