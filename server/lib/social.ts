@@ -229,6 +229,24 @@ export async function createCampaign(
   return campaign!;
 }
 
+export function normalizePlatformUsername(
+  input: string,
+  kind: "tiktok" | "instagram",
+) {
+  const username = input.trim().replace(/^@/, "");
+  const valid =
+    kind === "tiktok"
+      ? /^[A-Za-z0-9._]{2,24}$/.test(username) && !username.endsWith(".")
+      : /^[A-Za-z0-9._]{1,30}$/.test(username) &&
+        !username.startsWith(".") &&
+        !username.endsWith(".") &&
+        !username.includes("..");
+  if (!valid) throw new SocialError(`Enter a valid ${kind} username.`, 400);
+  return kind === "tiktok"
+    ? `https://www.tiktok.com/@${username}`
+    : `https://www.instagram.com/${username}/`;
+}
+
 export function normalizePlatformUrl(
   input: string,
   kind: "tiktok" | "instagram",
@@ -574,7 +592,7 @@ export async function listExternalCampaigns() {
 export async function submitSocialTaskProof(
   telegramId: string,
   id: string,
-  input: { profileUrl: string; proofUploadId: string },
+  input: { profileUsername: string; proofUploadId: string },
 ) {
   await assertNotBlocked(telegramId);
   const db = getDb();
@@ -595,7 +613,10 @@ export async function submitSocialTaskProof(
   if (campaign.escrowRemaining < campaign.rewardPerJoin) {
     throw new SocialError("This task has no reward left.", 409);
   }
-  const profileUrl = normalizePlatformUrl(input.profileUrl, campaign.kind);
+  const profileUrl = normalizePlatformUsername(
+    input.profileUsername,
+    campaign.kind,
+  );
   return db.transaction(async (tx) => {
     const [upload] = await tx
       .select()

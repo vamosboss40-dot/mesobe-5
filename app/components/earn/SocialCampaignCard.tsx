@@ -47,7 +47,7 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
   const [joined, setJoined] = useState(false);
   const [verified, setVerified] = useState(false);
   const [claimedLocally, setClaimedLocally] = useState(false);
-  const [profileUrl, setProfileUrl] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
   const [proofImage, setProofImage] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submissionPending, setSubmissionPending] = useState(
@@ -84,7 +84,7 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
     try {
       const upload = await uploadSocialTaskProof(proofImage);
       await socialApi(`campaigns/${campaign.id}/submit`, {
-        profileUrl,
+        profileUsername,
         proofUploadId: upload.uploadId,
       });
       setSubmissionPending(true);
@@ -197,13 +197,16 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
           onSubmit={(event) => void submitProof(event)}
         >
           <label>
-            Your {campaign.kind === "tiktok" ? "TikTok" : "Instagram"} profile
-            link
+            Your {campaign.kind === "tiktok" ? "TikTok" : "Instagram"} username
             <input
-              type="url"
-              value={profileUrl}
-              onChange={(event) => setProfileUrl(event.target.value)}
-              placeholder={`https://${campaign.kind}.com/@yourname`}
+              type="text"
+              value={profileUsername}
+              onChange={(event) => setProfileUsername(event.target.value)}
+              placeholder="@yourname"
+              autoCapitalize="none"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={campaign.kind === "tiktok" ? 25 : 31}
               required
             />
           </label>

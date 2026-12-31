@@ -39,6 +39,7 @@ const {
   reportCampaign,
   verifyJoinTask,
   createExternalCampaign,
+  normalizePlatformUsername,
   submitSocialTaskProof,
   reviewSocialTaskSubmission,
 } = await import("./social.js");
@@ -81,6 +82,18 @@ describe("social campaign escrow", () => {
     hoisted.statuses.set("-1001:111", "creator");
     hoisted.statuses.set("-1001:222", "member");
     hoisted.statuses.set("-1001:333", "administrator");
+  });
+
+  it("builds TikTok and Instagram profile URLs from usernames", () => {
+    expect(normalizePlatformUsername("@mesobe.user", "tiktok")).toBe(
+      "https://www.tiktok.com/@mesobe.user",
+    );
+    expect(normalizePlatformUsername("mesobe_user", "instagram")).toBe(
+      "https://www.instagram.com/mesobe_user/",
+    );
+    expect(() => normalizePlatformUsername("bad/name", "instagram")).toThrow(
+      "Enter a valid instagram username.",
+    );
   });
 
   it("creates a draft, funds escrow with fee, and activates it", async () => {
@@ -225,7 +238,7 @@ describe("social campaign escrow", () => {
     };
 
     await submitSocialTaskProof(MEMBER_A, campaign.id, {
-      profileUrl: "https://www.tiktok.com/@member",
+      profileUsername: "member",
       proofUploadId: await makeUpload("proof-reject-1"),
     });
     const [pending] = await db()
@@ -244,6 +257,7 @@ describe("social campaign escrow", () => {
       .where(eq(socialTaskSubmissions.id, pending!.id));
     expect(rejected).toMatchObject({
       status: "rejected",
+      profileUrl: "https://www.tiktok.com/@member",
       reviewNote: "Need clearer proof.",
       telegramFileId: "file-proof-reject-1",
       telegramChatId: "-100123",
@@ -253,7 +267,7 @@ describe("social campaign escrow", () => {
     expect(await balanceOf(MEMBER_A)).toBe(27);
 
     await submitSocialTaskProof(MEMBER_A, campaign.id, {
-      profileUrl: "https://www.tiktok.com/@member",
+      profileUsername: "member",
       proofUploadId: await makeUpload("proof-approve-2"),
     });
     const [retry] = await db()

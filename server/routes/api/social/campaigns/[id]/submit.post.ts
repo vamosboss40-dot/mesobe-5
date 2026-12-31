@@ -7,7 +7,7 @@ import { respond, submitSocialTaskProof } from "../../../../../lib/social.js";
 
 const id = z.string().uuid();
 const body = z.object({
-  profileUrl: z.string().trim().url().max(500),
+  profileUsername: z.string().trim().min(1).max(31),
   proofUploadId: z.string().uuid(),
 });
 
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   if (!campaignId.success) return json({ error: "Task not found." }, 404);
   const parsed = body.safeParse(await event.req.json().catch(() => null));
   if (!parsed.success)
-    return json({ error: "Add your profile link and screenshot." }, 400);
+    return json({ error: "Add your username and screenshot." }, 400);
 
   return respond(() =>
     submitSocialTaskProof(user, campaignId.data, parsed.data),
