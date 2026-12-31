@@ -70,7 +70,7 @@ describe("Telegram social proof storage", () => {
     await expect(
       sendSocialProofFile(new Uint8Array([1]), "image/png", "222"),
     ).rejects.toMatchObject({
-      message: "Telegram proof storage must be a private channel.",
+      message: "Telegram image storage must be a private channel.",
       status: 503,
     });
     expect(mockedFetch).toHaveBeenCalledTimes(1);

@@ -1,8 +1,19 @@
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  sql,
+} from "drizzle-orm";
 
 import { getDb, schema } from "../db.js";
 import { takeRateLimit } from "./rate-limit.js";
 import {
+  downloadTelegramFile,
   sendBroadcastPhoto,
   sendBroadcastText,
   TelegramApiError,
@@ -12,7 +23,10 @@ const { telegramBotUsers, telegramBroadcastDeliveries, telegramBroadcasts } =
   schema;
 const BATCH_SIZE = 12;
 
-export type BroadcastPayload = { message: string; imageUrl: string | null };
+export type BroadcastPayload = {
+  message: string;
+  imageUploadId: string | null;
+};
 
 export async function createTelegramBroadcast(
   createdBy: string,
@@ -22,10 +36,34 @@ export async function createTelegramBroadcast(
   const createdAt = Date.now();
   const db = getDb();
   await db.transaction(async (tx) => {
+    const [image] = input.imageUploadId
+      ? await tx
+          .update(schema.telegramBroadcastImageUploads)
+          .set({ usedAt: createdAt })
+          .where(
+            and(
+              eq(schema.telegramBroadcastImageUploads.id, input.imageUploadId),
+              eq(schema.telegramBroadcastImageUploads.createdBy, createdBy),
+              isNull(schema.telegramBroadcastImageUploads.usedAt),
+              gt(
+                schema.telegramBroadcastImageUploads.uploadedAt,
+                createdAt - 30 * 60 * 1000,
+              ),
+            ),
+          )
+          .returning()
+      : [null];
+    if (input.imageUploadId && !image) {
+      throw new Error("Broadcast image upload is missing or expired.");
+    }
     await tx.insert(telegramBroadcasts).values({
       id,
       message: input.message,
-      imageUrl: input.imageUrl,
+      imageUrl: null,
+      telegramFileId: image?.telegramFileId ?? null,
+      telegramChatId: image?.telegramChatId ?? null,
+      telegramMessageId: image?.telegramMessageId ?? null,
+      imageMimeType: image?.mimeType ?? null,
       createdBy,
       createdAt,
     });
@@ -108,7 +146,13 @@ export async function listTelegramBroadcasts() {
     const counts = totals.get(broadcast.id) ?? {};
     const uncertainDeliveries = uncertainByBroadcast.get(broadcast.id) ?? [];
     return {
-      ...broadcast,
+      id: broadcast.id,
+      message: broadcast.message,
+      imageUrl: broadcast.imageUrl,
+      hasImage: Boolean(broadcast.imageUrl || broadcast.telegramFileId),
+      createdBy: broadcast.createdBy,
+      createdAt: broadcast.createdAt,
+      completedAt: broadcast.completedAt,
       total: Object.values(counts).reduce((sum, value) => sum + value, 0),
       queued: counts.queued ?? 0,
       sending: counts.sending ?? 0,
@@ -175,12 +219,9 @@ export async function processTelegramBroadcastBatch(broadcastId: string) {
     }
 
     try {
-      if (broadcast.imageUrl) {
-        await sendBroadcastPhoto(
-          delivery.telegramId,
-          broadcast.imageUrl,
-          broadcast.message,
-        );
+      const photo = broadcast.telegramFileId ?? broadcast.imageUrl;
+      if (photo) {
+        await sendBroadcastPhoto(delivery.telegramId, photo, broadcast.message);
       } else {
         await sendBroadcastText(delivery.telegramId, broadcast.message);
       }
@@ -246,6 +287,19 @@ export async function processTelegramBroadcastBatch(broadcastId: string) {
     remaining: remaining?.total ?? 0,
     retryAfterSec,
   };
+}
+
+export async function getTelegramBroadcastImage(broadcastId: string) {
+  const [broadcast] = await getDb()
+    .select({
+      telegramFileId: telegramBroadcasts.telegramFileId,
+      imageMimeType: telegramBroadcasts.imageMimeType,
+    })
+    .from(telegramBroadcasts)
+    .where(eq(telegramBroadcasts.id, broadcastId));
+  if (!broadcast?.telegramFileId) return null;
+  const data = await downloadTelegramFile(broadcast.telegramFileId);
+  return { data, mimeType: broadcast.imageMimeType };
 }
 
 export async function retryFailedTelegramDeliveries(broadcastId: string) {

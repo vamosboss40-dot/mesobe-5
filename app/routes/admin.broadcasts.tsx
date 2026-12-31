@@ -2,7 +2,7 @@ import { appPath } from "@agent-native/core/client/api-path";
 import { callAction, useActionMutation } from "@agent-native/core/client/hooks";
 import { IconBroadcast, IconPhoto, IconSend } from "@tabler/icons-react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import { AdminConfirmDialog } from "@/components/admin/AdminConfirmDialog";
@@ -13,6 +13,7 @@ interface Broadcast {
   id: string;
   message: string;
   imageUrl: string | null;
+  hasImage: boolean;
   createdBy: string;
   createdAt: number;
   completedAt: number | null;
@@ -46,7 +47,7 @@ async function uploadImage(file: File) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok)
     throw new Error(result.error ?? "Image upload failed. Try again.");
-  return result as { url: string };
+  return result as { imageUploadId: string };
 }
 
 export function meta() {
@@ -191,7 +192,7 @@ export default function AdminBroadcastsRoute() {
       const uploaded = image ? await uploadImage(image) : null;
       const created = await create.mutateAsync({
         message: text,
-        imageUrl: uploaded?.url ?? null,
+        imageUploadId: uploaded?.imageUploadId ?? null,
       });
       setCaption("");
       setImage(null);
@@ -363,13 +364,15 @@ export default function AdminBroadcastsRoute() {
           <div className="broadcast-history-list">
             {list.data?.broadcasts.map((broadcast) => (
               <article className="broadcast-card" key={broadcast.id}>
-                {broadcast.imageUrl && (
+                {broadcast.imageUrl ? (
                   <img
                     className="broadcast-card-image"
                     src={broadcast.imageUrl}
                     alt=""
                   />
-                )}
+                ) : broadcast.hasImage ? (
+                  <BroadcastImagePreview id={broadcast.id} />
+                ) : null}
                 <p className="broadcast-card-message">
                   {broadcast.message || "Image broadcast"}
                 </p>
@@ -541,5 +544,66 @@ export default function AdminBroadcastsRoute() {
         </div>
       )}
     </AdminShell>
+  );
+}
+
+function BroadcastImagePreview({ id }: { id: string }) {
+  const [source, setSource] = useState("");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    let objectUrl = "";
+    void fetch(
+      appPath(
+        `/api/admin/broadcast-image-preview?id=${encodeURIComponent(id)}`,
+      ),
+      { headers: { "x-telegram-init-data": getTelegramInitData() } },
+    )
+      .then(async (response) => {
+        if (!response.ok) {
+          const result = await response.json().catch(() => ({}));
+          throw new Error(result.error ?? "Broadcast image unavailable.");
+        }
+        return response.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setSource(objectUrl);
+      })
+      .catch((cause) => {
+        if (active) {
+          setError(
+            cause instanceof Error
+              ? cause.message
+              : "Broadcast image unavailable.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [id]);
+
+  if (error)
+    return (
+      <p className="broadcast-feedback" role="alert">
+        {error}
+      </p>
+    );
+  if (!source)
+    return (
+      <div className="admin-proof-loading" role="status">
+        Loading image…
+      </div>
+    );
+  return (
+    <img
+      className="broadcast-card-image"
+      src={source}
+      alt="Broadcast image preview"
+    />
   );
 }

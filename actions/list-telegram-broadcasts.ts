@@ -8,6 +8,7 @@ const item = z.object({
   id: z.string(),
   message: z.string(),
   imageUrl: z.string().nullable(),
+  hasImage: z.boolean(),
   createdBy: z.string(),
   createdAt: z.number(),
   completedAt: z.number().nullable(),

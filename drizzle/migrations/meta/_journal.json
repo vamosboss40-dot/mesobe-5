@@ -134,6 +134,13 @@
       "when": 1798705757695,
       "tag": "0018_petite_deathbird",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798712058991,
+      "tag": "0019_romantic_tattoo",
+      "breakpoints": true
     }
   ]
 }

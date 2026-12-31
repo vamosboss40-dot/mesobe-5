@@ -2,7 +2,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => ({
   db: null as unknown,
@@ -34,7 +34,13 @@ vi.mock("./telegram-bot.js", async () => {
 const { schema } = await import("../db.js");
 const { createTelegramBroadcast, processTelegramBroadcastBatch } =
   await import("./telegram-broadcasts.js");
-const { telegramBotUsers, telegramBroadcastDeliveries } = schema;
+const {
+  telegramBotUsers,
+  telegramBroadcastDeliveries,
+  telegramBroadcastImageUploads,
+  telegramBroadcasts,
+  rateLimitBuckets,
+} = schema;
 
 function db() {
   return hoisted.db as ReturnType<typeof drizzle>;
@@ -58,11 +64,22 @@ describe("Telegram broadcast delivery", () => {
     hoisted.db = instance;
   });
 
+  beforeEach(async () => {
+    await db().delete(telegramBroadcastDeliveries);
+    await db().delete(telegramBroadcasts);
+    await db().delete(telegramBroadcastImageUploads);
+    await db().delete(telegramBotUsers);
+    await db()
+      .delete(rateLimitBuckets)
+      .where(eq(rateLimitBuckets.key, "telegram:broadcast"));
+    hoisted.send.mockReset();
+  });
+
   it("queues all registered users and processes bounded resumable batches", async () => {
     await addUsers(13, "batch-");
     const broadcast = await createTelegramBroadcast("admin", {
       message: "Update",
-      imageUrl: null,
+      imageUploadId: null,
     });
     expect(broadcast.total).toBe(13);
 
@@ -83,11 +100,47 @@ describe("Telegram broadcast delivery", () => {
     );
   });
 
+  it("sends a privately stored image by Telegram file id", async () => {
+    await addUsers(1, "photo-");
+    await db().insert(telegramBroadcastImageUploads).values({
+      id: "upload-photo",
+      createdBy: "admin",
+      telegramFileId: "telegram-photo-file",
+      telegramChatId: "-100123",
+      telegramMessageId: 77,
+      mimeType: "image/png",
+      uploadedAt: Date.now(),
+    });
+    const broadcast = await createTelegramBroadcast("admin", {
+      message: "Caption",
+      imageUploadId: "upload-photo",
+    });
+    const [saved] = await db()
+      .select()
+      .from(telegramBroadcasts)
+      .where(eq(telegramBroadcasts.id, broadcast.id));
+    expect(saved).toMatchObject({
+      imageUrl: null,
+      telegramFileId: "telegram-photo-file",
+      telegramChatId: "-100123",
+      telegramMessageId: 77,
+      imageMimeType: "image/png",
+    });
+
+    hoisted.send.mockClear().mockResolvedValue({ message_id: 1 });
+    await processTelegramBroadcastBatch(broadcast.id);
+    expect(hoisted.send).toHaveBeenCalledWith(
+      "photo-0",
+      "telegram-photo-file",
+      "Caption",
+    );
+  });
+
   it("returns a rate-limited delivery to the queue without consuming the batch", async () => {
     await addUsers(1, "rate-");
     const broadcast = await createTelegramBroadcast("admin", {
       message: "Update",
-      imageUrl: null,
+      imageUploadId: null,
     });
     const { TelegramApiError } = await import("./telegram-bot.js");
     hoisted.send.mockRejectedValueOnce(

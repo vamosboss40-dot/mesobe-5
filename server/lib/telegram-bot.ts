@@ -70,20 +70,20 @@ export async function sendBroadcastText(chatId: string, text: string) {
 
 export async function sendBroadcastPhoto(
   chatId: string,
-  photoUrl: string,
+  photo: string,
   caption: string,
 ) {
   return callBot<{ message_id: number }>("sendPhoto", {
     chat_id: chatId,
-    photo: photoUrl,
+    photo,
     caption,
   });
 }
 
-export async function sendSocialProofFile(
+export async function sendPrivateTelegramFile(
   data: Uint8Array,
   mimeType: string,
-  telegramId: string,
+  caption: string,
 ) {
   const token = getBotToken();
   const chatId = readDeployCredentialEnv("TELEGRAM_PROOF_CHANNEL_ID")?.trim();
@@ -96,7 +96,7 @@ export async function sendSocialProofFile(
   const channel = await getChat(chatId);
   if (channel.type !== "channel" || channel.username) {
     throw new TelegramApiError(
-      "Telegram proof storage must be a private channel.",
+      "Telegram image storage must be a private channel.",
       503,
     );
   }
@@ -111,11 +111,11 @@ export async function sendSocialProofFile(
       : "jpg";
   const form = new FormData();
   form.set("chat_id", chatId);
-  form.set("caption", `Social task proof from Telegram user ${telegramId}`);
+  form.set("caption", caption);
   form.set(
     fileField,
     new Blob([Buffer.from(data)], { type: mimeType }),
-    `social-task-proof.${extension}`,
+    `private-upload.${extension}`,
   );
   const response = await fetch(
     `https://api.telegram.org/bot${token}/${method}`,
@@ -159,6 +159,18 @@ export async function sendSocialProofFile(
     chatId: String(payload.result.chat.id),
     messageId: payload.result.message_id,
   };
+}
+
+export function sendSocialProofFile(
+  data: Uint8Array,
+  mimeType: string,
+  telegramId: string,
+) {
+  return sendPrivateTelegramFile(
+    data,
+    mimeType,
+    `Social task proof from Telegram user ${telegramId}`,
+  );
 }
 
 export async function downloadTelegramFile(fileId: string) {

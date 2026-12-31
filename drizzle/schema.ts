@@ -365,11 +365,29 @@ export const telegramBroadcasts = pgTable(
     id: text("id").primaryKey(),
     message: text("message").notNull(),
     imageUrl: text("image_url"),
+    telegramFileId: text("telegram_file_id"),
+    telegramChatId: text("telegram_chat_id"),
+    telegramMessageId: integer("telegram_message_id"),
+    imageMimeType: text("image_mime_type"),
     createdBy: text("created_by").notNull(),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     completedAt: bigint("completed_at", { mode: "number" }),
   },
   (table) => [index("telegram_broadcasts_created_idx").on(table.createdAt)],
+);
+
+export const telegramBroadcastImageUploads = pgTable(
+  "telegram_broadcast_image_uploads",
+  {
+    id: text("id").primaryKey(),
+    createdBy: text("created_by").notNull(),
+    telegramFileId: text("telegram_file_id").notNull(),
+    telegramChatId: text("telegram_chat_id").notNull(),
+    telegramMessageId: integer("telegram_message_id").notNull(),
+    mimeType: text("mime_type").notNull(),
+    uploadedAt: bigint("uploaded_at", { mode: "number" }).notNull(),
+    usedAt: bigint("used_at", { mode: "number" }),
+  },
 );
 
 export const telegramBroadcastDeliveries = pgTable(
