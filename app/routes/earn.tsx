@@ -19,13 +19,13 @@ import { AdsgramGateLink } from "@/components/AdsgramGateLink";
 import { AdsgramTaskCard } from "@/components/earn/AdsgramTaskCard";
 import { showAd } from "@/lib/adsgram";
 import { mesobeApi, useMesobeStatus } from "@/lib/mesobe";
+import { loadMonetagSdk } from "@/lib/monetag";
+import type { MonetagShow } from "@/lib/monetag";
 import { getTelegramInitData } from "@/lib/telegram";
 
 import type { AdType, MesobeStatus } from "../../shared/adsgram";
 import { MESOBE_PER_AD } from "../../shared/economics";
 import { MONETAG_ZONE_ID } from "../../shared/monetag";
-
-type MonetagRewardEvent = { reward_event_type?: "valued" | "non_valued" };
 
 type TadsFullscreenController = {
   showAd(): Promise<unknown>;
@@ -57,12 +57,6 @@ type TadsSdk = {
 declare global {
   interface Window {
     tads?: TadsSdk;
-    [key: `show_${string}`]:
-      | ((options: {
-          type: "pop";
-          ymid: string;
-        }) => Promise<MonetagRewardEvent | void>)
-      | undefined;
   }
 }
 
@@ -116,6 +110,7 @@ export default function EarnRoute() {
   const [playing, setPlaying] = useState<AdType | null>(null);
   const [adTab, setAdTab] = useState<"adsgram" | "monetag" | "tads">("adsgram");
   const [monetagReady, setMonetagReady] = useState(false);
+  const [monetagShow, setMonetagShow] = useState<MonetagShow | null>(null);
   const [monetagSessionId, setMonetagSessionId] = useState<string | null>(null);
   const [monetagShowing, setMonetagShowing] = useState(false);
   const [monetagMessage, setMonetagMessage] = useState("");
@@ -169,29 +164,25 @@ export default function EarnRoute() {
 
   useEffect(() => {
     if (!monetagEnabled) return;
-    const sdkName = `show_${MONETAG_ZONE_ID}` as const;
-    if (window[sdkName]) {
-      setMonetagReady(true);
-      return;
-    }
-    const existing = document.querySelector<HTMLScriptElement>(
-      `script[data-sdk="${sdkName}"]`,
-    );
-    const script = existing ?? document.createElement("script");
-    const onLoad = () => setMonetagReady(Boolean(window[sdkName]));
-    const onError = () => setMonetagMessage("Monetag SDK could not load.");
-    script.addEventListener("load", onLoad);
-    script.addEventListener("error", onError);
-    if (!existing) {
-      script.src = "https://libtl.com/sdk.js";
-      script.async = true;
-      script.dataset.zone = MONETAG_ZONE_ID;
-      script.dataset.sdk = sdkName;
-      document.head.append(script);
-    }
+    let mounted = true;
+    void loadMonetagSdk()
+      .then((showAd) => {
+        if (mounted) {
+          setMonetagShow(() => showAd);
+          setMonetagReady(true);
+        }
+      })
+      .catch((failure: unknown) => {
+        if (mounted) {
+          setMonetagMessage(
+            failure instanceof Error
+              ? failure.message
+              : "Monetag SDK could not load.",
+          );
+        }
+      });
     return () => {
-      script.removeEventListener("load", onLoad);
-      script.removeEventListener("error", onError);
+      mounted = false;
     };
   }, [monetagEnabled]);
 
@@ -231,16 +222,16 @@ export default function EarnRoute() {
     };
   }, [adTab, monetagEnabled, statusLoaded]);
 
-  async function showMonetagAd() {
-    const sdkName = `show_${MONETAG_ZONE_ID}` as const;
-    const showAd = window[sdkName];
+  async function showMonetagAd(format: "popup" | "interstitial") {
+    if (!monetagShow || !monetagSessionId || monetagShowing) return;
     const sessionId = monetagSessionId;
-    if (!showAd || !sessionId || monetagShowing) return;
 
     setMonetagShowing(true);
-    setMonetagMessage("Opening Monetag ad…");
+    setMonetagMessage(`Opening Monetag ${format} ad…`);
     try {
-      const event = await showAd({ type: "pop", ymid: sessionId });
+      const event = await (format === "popup"
+        ? monetagShow({ type: "pop", ymid: sessionId })
+        : monetagShow({ ymid: sessionId }));
       if (event?.reward_event_type === "non_valued") {
         setMonetagMessage("This ad was not eligible for a reward.");
         return;
@@ -775,25 +766,41 @@ export default function EarnRoute() {
               </p>
               <article className="tads-static-card">
                 <div className="tads-static-heading">
-                  <span>Monetag rewarded popup</span>
+                  <span>Monetag rewarded ads</span>
                   <span className="tads-static-tag">
                     +{MESOBE_PER_AD} MESOBE
                   </span>
                 </div>
-                <button
-                  className="watch-button tads-retry"
-                  type="button"
-                  disabled={
-                    !monetagReady || !monetagSessionId || monetagShowing
-                  }
-                  onClick={() => void showMonetagAd()}
-                >
-                  {monetagShowing
-                    ? "Verifying ad…"
-                    : monetagReady && monetagSessionId
-                      ? "Watch Monetag ad"
-                      : "Preparing ad…"}
-                </button>
+                <div className="monetag-actions">
+                  <button
+                    className="watch-button tads-retry"
+                    type="button"
+                    disabled={
+                      !monetagReady || !monetagSessionId || monetagShowing
+                    }
+                    onClick={() => void showMonetagAd("popup")}
+                  >
+                    {monetagShowing
+                      ? "Verifying ad…"
+                      : monetagReady && monetagSessionId
+                        ? "Watch popup ad"
+                        : "Preparing ad…"}
+                  </button>
+                  <button
+                    className="watch-button tads-retry"
+                    type="button"
+                    disabled={
+                      !monetagReady || !monetagSessionId || monetagShowing
+                    }
+                    onClick={() => void showMonetagAd("interstitial")}
+                  >
+                    {monetagShowing
+                      ? "Verifying ad…"
+                      : monetagReady && monetagSessionId
+                        ? "Watch interstitial"
+                        : "Preparing ad…"}
+                  </button>
+                </div>
               </article>
             </section>
           ) : tadsEnabled && adTab === "tads" ? (

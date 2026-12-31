@@ -19,7 +19,7 @@ const providers: {
   {
     id: "monetag",
     name: "Monetag",
-    description: "Rewarded popup ads in the Monetag tab on the Earn page.",
+    description: "Rewarded popup and in-app interstitial ads.",
   },
   {
     id: "tads",
