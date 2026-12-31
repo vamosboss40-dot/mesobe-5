@@ -3830,6 +3830,9 @@
   background: #0b1f0f;
   box-shadow: 0 22px 70px #000b;
 }
+.admin-rejection-note {
+  margin-top: 14px;
+}
 .admin-confirm-dialog h2 {
   margin: 0;
   font-size: 19px;

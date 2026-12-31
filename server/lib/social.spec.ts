@@ -240,6 +240,14 @@ describe("social campaign escrow", () => {
       "reject",
       "Need clearer proof.",
     );
+    const [rejected] = await db()
+      .select()
+      .from(socialTaskSubmissions)
+      .where(eq(socialTaskSubmissions.id, pending!.id));
+    expect(rejected).toMatchObject({
+      status: "rejected",
+      reviewNote: "Need clearer proof.",
+    });
     expect(await balanceOf(MEMBER_A)).toBe(27);
 
     await submitSocialTaskProof(MEMBER_A, campaign.id, {

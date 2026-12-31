@@ -63,6 +63,7 @@ export default function AdminSocialTasksRoute() {
   const [message, setMessage] = useState("");
   const [creating, setCreating] = useState(false);
   const [reviewPending, setReviewPending] = useState(false);
+  const [rejectNote, setRejectNote] = useState("");
   const [reviewing, setReviewing] = useState<{
     submission: Submission;
     action: "approve" | "reject";
@@ -122,12 +123,17 @@ export default function AdminSocialTasksRoute() {
   const review = async () => {
     if (!reviewing) return;
     const current = reviewing;
+    const note = rejectNote.trim();
+    if (current.action === "reject" && !note) return;
     setReviewPending(true);
     try {
       await walletApi(
         `admin/social-task-submissions/${current.submission.id}/review`,
         {
-          body: { action: current.action },
+          body: {
+            action: current.action,
+            note: current.action === "reject" ? note : null,
+          },
         },
       );
       setMessage(
@@ -136,6 +142,7 @@ export default function AdminSocialTasksRoute() {
           : "Task proof rejected.",
       );
       setReviewing(null);
+      setRejectNote("");
       await queryClient.invalidateQueries({
         queryKey: ["admin-social-task-submissions"],
       });
@@ -387,17 +394,19 @@ export default function AdminSocialTasksRoute() {
                 <div className="admin-record-actions">
                   <button
                     className="admin-button admin-button-primary"
-                    onClick={() =>
-                      setReviewing({ submission, action: "approve" })
-                    }
+                    onClick={() => {
+                      setRejectNote("");
+                      setReviewing({ submission, action: "approve" });
+                    }}
                   >
                     Approve and credit
                   </button>
                   <button
                     className="admin-button admin-button-danger"
-                    onClick={() =>
-                      setReviewing({ submission, action: "reject" })
-                    }
+                    onClick={() => {
+                      setRejectNote("");
+                      setReviewing({ submission, action: "reject" });
+                    }}
                   >
                     Reject proof
                   </button>
@@ -425,9 +434,27 @@ export default function AdminSocialTasksRoute() {
             : "Confirm rejection"
         }
         pending={reviewPending}
+        confirmDisabled={reviewing?.action === "reject" && !rejectNote.trim()}
         onOpenChange={(open) => {
-          if (!open) setReviewing(null);
+          if (!open) {
+            setReviewing(null);
+            setRejectNote("");
+          }
         }}
+        children={
+          reviewing?.action === "reject" ? (
+            <label className="admin-field admin-rejection-note">
+              Reason for rejection
+              <input
+                value={rejectNote}
+                onChange={(event) => setRejectNote(event.target.value)}
+                maxLength={500}
+                required
+                placeholder="Explain what needs to be corrected"
+              />
+            </label>
+          ) : null
+        }
         onConfirm={() => void review()}
       />
     </AdminShell>
