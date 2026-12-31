@@ -168,6 +168,7 @@ export function SocialCampaignCard({ campaign, onMessage }: Props) {
       </span>
       <div className="social-task-copy">
         <h4 title={campaign.chatTitle}>{campaign.chatTitle}</h4>
+        <span className="social-task-id">Task ID: {campaign.id}</span>
         <div className="social-task-meta">
           <span className="social-task-reward">
             <IconCoin size={14} /> +{campaign.rewardPerJoin} MESOBE

@@ -43,6 +43,7 @@ const {
   createExternalCampaign,
   normalizePlatformUsername,
   submitSocialTaskProof,
+  listSocialTaskSubmissions,
   reviewSocialTaskSubmission,
 } = await import("./social.js");
 const { schema } = await import("../db.js");
@@ -247,6 +248,19 @@ describe("social campaign escrow", () => {
       .select()
       .from(socialTaskSubmissions)
       .where(eq(socialTaskSubmissions.campaignId, campaign.id));
+    const [reviewItem] = await listSocialTaskSubmissions("pending");
+    expect(reviewItem).toMatchObject({
+      id: pending!.id,
+      campaignId: campaign.id,
+      telegramId: MEMBER_A,
+      title: "Follow our account",
+      kind: "tiktok",
+      taskUrl: "https://www.tiktok.com/@mesobe",
+      taskOwnerTelegramId: OWNER,
+      taskStatus: "active",
+      targetJoins: 2,
+      reward: 27,
+    });
     await reviewSocialTaskSubmission(
       "admin-1",
       pending!.id,

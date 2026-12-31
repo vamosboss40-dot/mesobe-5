@@ -189,6 +189,7 @@ export function ChannelCampaigns({
             style={{ flexDirection: "column", alignItems: "stretch" }}
           >
             <h4>{campaign.chatTitle}</h4>
+            <p className="campaign-id">Task ID: {campaign.id}</p>
             <p>
               {STATUS_LABELS[campaign.status]} · {campaign.completedCount}/
               {campaign.targetJoins} joins · +{campaign.rewardPerJoin} each

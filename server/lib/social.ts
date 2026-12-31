@@ -726,8 +726,16 @@ export async function listSocialTaskSubmissions(
       status: socialTaskSubmissions.status,
       createdAt: socialTaskSubmissions.createdAt,
       reviewNote: socialTaskSubmissions.reviewNote,
+      reviewedAt: socialTaskSubmissions.reviewedAt,
+      reviewedBy: socialTaskSubmissions.reviewedBy,
       title: socialCampaigns.chatTitle,
       kind: socialCampaigns.kind,
+      taskUrl: socialCampaigns.taskUrl,
+      taskOwnerTelegramId: socialCampaigns.ownerTelegramId,
+      taskCreatedAt: socialCampaigns.createdAt,
+      taskStatus: socialCampaigns.status,
+      targetJoins: socialCampaigns.targetJoins,
+      completedCount: socialCampaigns.completedCount,
       reward: socialCampaigns.rewardPerJoin,
     })
     .from(socialTaskSubmissions)

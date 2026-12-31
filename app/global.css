@@ -2321,6 +2321,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.campaign-id {
+  margin: 2px 0 0;
+  color: #879e82;
+  font-size: 10px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.social-task-id {
+  display: block;
+  margin-top: 3px;
+  color: #879e82;
+  font-size: 9px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
 .social-task-meta {
   min-width: 0;
   display: flex;
@@ -3557,6 +3572,7 @@
   font-size: 11px;
 }
 .admin-record-meta strong {
+  overflow-wrap: anywhere;
   color: #d2decf;
   font-weight: 650;
 }

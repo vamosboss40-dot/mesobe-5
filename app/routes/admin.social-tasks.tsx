@@ -27,6 +27,10 @@ interface Campaign {
   completedCount: number;
   escrowRemaining: number;
   status: string;
+  ownerTelegramId: string;
+  rewardPerJoin: number;
+  escrowTotal: number;
+  createdAt: number;
 }
 
 interface Submission {
@@ -40,6 +44,14 @@ interface Submission {
   title: string;
   kind: Platform;
   reward: number;
+  taskUrl: string | null;
+  taskOwnerTelegramId: string;
+  taskCreatedAt: number;
+  taskStatus: string;
+  targetJoins: number;
+  completedCount: number;
+  reviewedAt: number | null;
+  reviewedBy: string | null;
 }
 
 export function meta() {
@@ -277,6 +289,19 @@ export default function AdminSocialTasksRoute() {
                       {campaign.kind} · {campaign.status}
                     </span>
                     <h2>{campaign.chatTitle}</h2>
+                    <div className="admin-record-meta">
+                      <span>
+                        Task ID <strong>{campaign.id}</strong>
+                      </span>
+                      <span>
+                        Created by <strong>{campaign.ownerTelegramId}</strong>
+                      </span>
+                      <time
+                        dateTime={new Date(campaign.createdAt).toISOString()}
+                      >
+                        {new Date(campaign.createdAt).toLocaleString()}
+                      </time>
+                    </div>
                   </div>
                   <span className="admin-status active">
                     {campaign.completedCount}/{campaign.targetJoins}
@@ -284,8 +309,21 @@ export default function AdminSocialTasksRoute() {
                 </div>
                 <div className="admin-record-meta">
                   <span>
-                    Remaining escrow{" "}
-                    <strong>{campaign.escrowRemaining} MESOBE</strong>
+                    Reward per completion{" "}
+                    <strong>{campaign.rewardPerJoin} MESOBE</strong>
+                  </span>
+                  <span>
+                    Progress{" "}
+                    <strong>
+                      {campaign.completedCount}/{campaign.targetJoins}
+                    </strong>
+                  </span>
+                  <span>
+                    Escrow{" "}
+                    <strong>
+                      {campaign.escrowTotal} total · {campaign.escrowRemaining}{" "}
+                      remaining MESOBE
+                    </strong>
                   </span>
                 </div>
                 {campaign.taskUrl && (
@@ -363,6 +401,14 @@ export default function AdminSocialTasksRoute() {
                     {submission.kind} · {submission.title}
                   </span>
                   <h2>+{submission.reward} MESOBE</h2>
+                  <div className="admin-record-meta">
+                    <span>
+                      Task ID <strong>{submission.campaignId}</strong>
+                    </span>
+                    <span>
+                      Submission ID <strong>{submission.id}</strong>
+                    </span>
+                  </div>
                 </div>
                 <span className={`admin-status ${submission.status}`}>
                   {submission.status}
@@ -370,11 +416,37 @@ export default function AdminSocialTasksRoute() {
               </div>
               <div className="admin-record-meta">
                 <span>
-                  User <strong>{submission.telegramId}</strong>
+                  Submitter <strong>{submission.telegramId}</strong>
+                </span>
+                <span>
+                  Task owner <strong>{submission.taskOwnerTelegramId}</strong>
+                </span>
+                <time
+                  dateTime={new Date(submission.taskCreatedAt).toISOString()}
+                >
+                  Task created{" "}
+                  {new Date(submission.taskCreatedAt).toLocaleString()}
+                </time>
+                <span>
+                  Task status <strong>{submission.taskStatus}</strong>
+                </span>
+                <span>
+                  Progress{" "}
+                  <strong>
+                    {submission.completedCount}/{submission.targetJoins}
+                  </strong>
                 </span>
                 <time dateTime={new Date(submission.createdAt).toISOString()}>
-                  {new Date(submission.createdAt).toLocaleString()}
+                  Submitted {new Date(submission.createdAt).toLocaleString()}
                 </time>
+                {submission.reviewedAt && (
+                  <time
+                    dateTime={new Date(submission.reviewedAt).toISOString()}
+                  >
+                    Reviewed {new Date(submission.reviewedAt).toLocaleString()}{" "}
+                    by {submission.reviewedBy}
+                  </time>
+                )}
               </div>
               <a
                 className="admin-proof-link"
@@ -387,8 +459,20 @@ export default function AdminSocialTasksRoute() {
               {submission.status === "pending" && (
                 <ProofImage id={submission.id} />
               )}
+              {submission.taskUrl && (
+                <a
+                  className="admin-proof-link"
+                  href={submission.taskUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Open original task
+                </a>
+              )}
               {submission.reviewNote && (
-                <p className="admin-note">{submission.reviewNote}</p>
+                <p className="admin-note">
+                  Review note: {submission.reviewNote}
+                </p>
               )}
               {submission.status === "pending" && (
                 <div className="admin-record-actions">
