@@ -206,7 +206,7 @@ export default function HomeRoute() {
             </button>
           </div>
 
-          <Link to="/admin/social-tasks" className="promo-card">
+          <Link to="/campaigns" className="promo-card">
             <span className="promo-icon">
               <IconBrandTelegram size={26} stroke={1.8} />
             </span>
