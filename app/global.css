@@ -1292,7 +1292,8 @@
   background: #f13c4b;
   box-shadow: 0 0 0 3px #30170f;
 }
-.adsgram-logo {
+.adsgram-logo,
+.monetag-logo {
   flex: 0 0 57px;
   height: 62px;
   display: grid;
@@ -1305,6 +1306,10 @@
   font-size: 31px;
   font-weight: 900;
   font-style: italic;
+}
+.monetag-logo {
+  border-color: #e77692;
+  background: linear-gradient(145deg, #ffba70, #e54a80 65%, #71336f);
 }
 .ad-offer-info {
   min-width: 0;
@@ -2199,17 +2204,6 @@
 }
 .tads-retry {
   margin-top: 12px;
-}
-.monetag-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-.monetag-actions .watch-button {
-  min-width: 0;
-  width: 100%;
-  padding-inline: 8px;
-  font-size: 12px;
 }
 .tads-static-card {
   margin-top: 16px;

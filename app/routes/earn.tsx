@@ -764,44 +764,43 @@ export default function EarnRoute() {
                     ? "Preparing Monetag reward…"
                     : "Loading Monetag ads…")}
               </p>
-              <article className="tads-static-card">
-                <div className="tads-static-heading">
-                  <span>Monetag rewarded ads</span>
-                  <span className="tads-static-tag">
-                    +{MESOBE_PER_AD} MESOBE
-                  </span>
-                </div>
-                <div className="monetag-actions">
-                  <button
-                    className="watch-button tads-retry"
-                    type="button"
-                    disabled={
-                      !monetagReady || !monetagSessionId || monetagShowing
-                    }
-                    onClick={() => void showMonetagAd("popup")}
-                  >
-                    {monetagShowing
-                      ? "Verifying ad…"
-                      : monetagReady && monetagSessionId
-                        ? "Watch popup ad"
-                        : "Preparing ad…"}
-                  </button>
-                  <button
-                    className="watch-button tads-retry"
-                    type="button"
-                    disabled={
-                      !monetagReady || !monetagSessionId || monetagShowing
-                    }
-                    onClick={() => void showMonetagAd("interstitial")}
-                  >
-                    {monetagShowing
-                      ? "Verifying ad…"
-                      : monetagReady && monetagSessionId
-                        ? "Watch interstitial"
-                        : "Preparing ad…"}
-                  </button>
-                </div>
-              </article>
+              <section className="ad-offers" aria-label="Monetag offers">
+                {(
+                  [
+                    ["popup", "Monetag Popup"],
+                    ["interstitial", "Monetag Interstitial"],
+                  ] as const
+                ).map(([format, name]) => (
+                  <article className="ad-offer" key={format}>
+                    <span className="ad-status" aria-hidden="true" />
+                    <div className="monetag-logo" aria-hidden="true">
+                      M
+                    </div>
+                    <div className="ad-offer-info">
+                      <h3>{name}</h3>
+                      <p>Reward confirmed by Monetag</p>
+                      <span className="task-reward">
+                        <IconCoin size={17} /> +{MESOBE_PER_AD}
+                      </span>
+                    </div>
+                    <span className="ad-tag">AD</span>
+                    <button
+                      className="watch-button"
+                      type="button"
+                      disabled={
+                        !monetagReady || !monetagSessionId || monetagShowing
+                      }
+                      onClick={() => void showMonetagAd(format)}
+                    >
+                      {monetagShowing
+                        ? "Verifying…"
+                        : monetagReady && monetagSessionId
+                          ? "Watch ads"
+                          : "Preparing…"}
+                    </button>
+                  </article>
+                ))}
+              </section>
             </section>
           ) : tadsEnabled && adTab === "tads" ? (
             <section
