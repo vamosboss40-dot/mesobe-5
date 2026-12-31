@@ -74,8 +74,15 @@ export default function AdminBroadcastsRoute() {
         body: input,
       }),
   });
-  const processBatch = useActionMutation("process-telegram-broadcast-batch", {
-    headers,
+  const processBatch = useMutation({
+    mutationFn: (id: string) =>
+      walletApi<{
+        sent: number;
+        failed: number;
+        uncertain: number;
+        remaining: number;
+        retryAfterSec: number | null;
+      }>(`admin/broadcasts/${id}/process`, { method: "POST" }),
   });
   const retryFailed = useActionMutation("retry-failed-telegram-deliveries", {
     headers,
@@ -112,7 +119,7 @@ export default function AdminBroadcastsRoute() {
     setMessage("Sending in small batches. Keep this page open to continue.");
     try {
       while (!cancelRef.current) {
-        const result = await processBatch.mutateAsync({ id });
+        const result = await processBatch.mutateAsync(id);
         setMessage(
           `${result.sent} sent in this batch; ${result.remaining} queued.`,
         );
