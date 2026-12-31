@@ -2586,6 +2586,11 @@
   opacity: 0.65;
   cursor: wait;
 }
+.admin-provider-pending {
+  margin: 17px 0 0;
+  color: #9aac96;
+  font-size: 12px;
+}
 .admin-provider-toggle-track {
   position: relative;
   width: 42px;

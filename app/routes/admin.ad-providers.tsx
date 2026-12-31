@@ -7,7 +7,7 @@ type AdProvider = "adsgram" | "monetag" | "tads";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
 const providers: {
-  id: AdProvider;
+  id: AdProvider | null;
   name: string;
   description: string;
 }[] = [
@@ -25,6 +25,12 @@ const providers: {
     id: "tads",
     name: "Mesob Ad3",
     description: "Fullscreen rewarded ads and sponsored placements.",
+  },
+  {
+    id: null,
+    name: "Mesob Ad4",
+    description:
+      "Statistics API received. Ad-serving SDK and reward verification are still needed.",
   },
 ];
 
@@ -89,9 +95,9 @@ export default function AdminAdProvidersRoute() {
         {settings.data && (
           <div className="admin-provider-grid">
             {providers.map(({ id, name, description }) => {
-              const enabled = settings.data[id];
+              const enabled = id ? settings.data[id] : false;
               return (
-                <article className="admin-provider-card" key={id}>
+                <article className="admin-provider-card" key={name}>
                   <div className="admin-provider-card-head">
                     <div>
                       <h2>{name}</h2>
@@ -100,31 +106,41 @@ export default function AdminAdProvidersRoute() {
                     <span
                       className={`admin-provider-status${enabled ? " is-enabled" : ""}`}
                     >
-                      {enabled ? "Enabled" : "Disabled"}
+                      {id
+                        ? enabled
+                          ? "Enabled"
+                          : "Disabled"
+                        : "Setup pending"}
                     </span>
                   </div>
-                  <button
-                    className={`admin-provider-toggle${enabled ? " is-enabled" : ""}`}
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    disabled={update.isPending}
-                    onClick={() =>
-                      update.mutate({ provider: id, enabled: !enabled })
-                    }
-                  >
-                    <span
-                      className="admin-provider-toggle-track"
-                      aria-hidden="true"
+                  {id ? (
+                    <button
+                      className={`admin-provider-toggle${enabled ? " is-enabled" : ""}`}
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      disabled={update.isPending}
+                      onClick={() =>
+                        update.mutate({ provider: id, enabled: !enabled })
+                      }
                     >
-                      <span />
-                    </span>
-                    {update.isPending
-                      ? "Saving…"
-                      : enabled
-                        ? `Disable ${name}`
-                        : `Enable ${name}`}
-                  </button>
+                      <span
+                        className="admin-provider-toggle-track"
+                        aria-hidden="true"
+                      >
+                        <span />
+                      </span>
+                      {update.isPending
+                        ? "Saving…"
+                        : enabled
+                          ? `Disable ${name}`
+                          : `Enable ${name}`}
+                    </button>
+                  ) : (
+                    <p className="admin-provider-pending">
+                      Waiting for integration details
+                    </p>
+                  )}
                 </article>
               );
             })}
