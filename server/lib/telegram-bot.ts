@@ -1,3 +1,5 @@
+import { readDeployCredentialEnv } from "@agent-native/core/server";
+
 type BotResponse<T> = {
   ok: boolean;
   result?: T;
@@ -16,9 +18,16 @@ export class TelegramApiError extends Error {
   }
 }
 
+function getBotToken() {
+  const token = readDeployCredentialEnv("TELEGRAM_BOT_TOKEN");
+  if (!token) {
+    throw new TelegramApiError("TELEGRAM_BOT_TOKEN is not configured.", 503);
+  }
+  return token;
+}
+
 async function callBot<T>(method: string, params: Record<string, unknown>) {
-  const token = process.env.TELEGRAM_BOT_TOKEN; // config-ok: deploy secret
-  if (!token) throw new TelegramApiError("TELEGRAM_BOT_TOKEN is not set.");
+  const token = getBotToken();
 
   const response = await fetch(
     `https://api.telegram.org/bot${token}/${method}`,
@@ -69,6 +78,113 @@ export async function sendBroadcastPhoto(
     photo: photoUrl,
     caption,
   });
+}
+
+export async function sendSocialProofFile(
+  data: Uint8Array,
+  mimeType: string,
+  telegramId: string,
+) {
+  const token = getBotToken();
+  const chatId = readDeployCredentialEnv("TELEGRAM_PROOF_CHANNEL_ID")?.trim();
+  if (!chatId) {
+    throw new TelegramApiError(
+      "TELEGRAM_PROOF_CHANNEL_ID is not configured.",
+      503,
+    );
+  }
+  const channel = await getChat(chatId);
+  if (channel.type !== "channel" || channel.username) {
+    throw new TelegramApiError(
+      "Telegram proof storage must be a private channel.",
+      503,
+    );
+  }
+
+  const asDocument = mimeType === "image/webp";
+  const method = asDocument ? "sendDocument" : "sendPhoto";
+  const fileField = asDocument ? "document" : "photo";
+  const extension = asDocument
+    ? "webp"
+    : mimeType === "image/png"
+      ? "png"
+      : "jpg";
+  const form = new FormData();
+  form.set("chat_id", chatId);
+  form.set("caption", `Social task proof from Telegram user ${telegramId}`);
+  form.set(
+    fileField,
+    new Blob([Buffer.from(data)], { type: mimeType }),
+    `social-task-proof.${extension}`,
+  );
+  const response = await fetch(
+    `https://api.telegram.org/bot${token}/${method}`,
+    {
+      method: "POST",
+      body: form,
+    },
+  );
+  const payload = (await response.json().catch(() => null)) as BotResponse<{
+    message_id: number;
+    chat: { id: number };
+    photo?: {
+      file_id: string;
+      width: number;
+      height: number;
+      file_size?: number;
+    }[];
+    document?: { file_id: string };
+  }> | null;
+  if (!response.ok || !payload?.ok || !payload.result) {
+    throw new TelegramApiError(
+      `${method} failed: ${payload?.description ?? response.status}`,
+      payload?.error_code ?? response.status,
+      payload?.parameters?.retry_after,
+    );
+  }
+
+  const photo = payload.result.photo?.reduce((best, item) => {
+    const pixels = item.width * item.height;
+    const bestPixels = best.width * best.height;
+    return pixels > bestPixels ||
+      (pixels === bestPixels && (item.file_size ?? 0) > (best.file_size ?? 0))
+      ? item
+      : best;
+  });
+  const fileId = asDocument ? payload.result.document?.file_id : photo?.file_id;
+  if (!fileId)
+    throw new TelegramApiError("Telegram returned no screenshot file.");
+  return {
+    fileId,
+    chatId: String(payload.result.chat.id),
+    messageId: payload.result.message_id,
+  };
+}
+
+export async function downloadTelegramFile(fileId: string) {
+  const token = getBotToken();
+  const file = await callBot<{ file_path?: string }>("getFile", {
+    file_id: fileId,
+  });
+  if (!file.file_path) {
+    throw new TelegramApiError("Telegram did not return a screenshot path.");
+  }
+
+  const url = new URL(
+    file.file_path,
+    `https://api.telegram.org/file/bot${token}/`,
+  );
+  if (url.origin !== "https://api.telegram.org") {
+    throw new TelegramApiError("Telegram returned an invalid screenshot path.");
+  }
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new TelegramApiError(
+      "Telegram screenshot download failed.",
+      response.status,
+    );
+  }
+  return new Uint8Array(await response.arrayBuffer());
 }
 
 export async function getChatMemberStatus(chatId: string, userId: string) {

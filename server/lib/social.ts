@@ -1,4 +1,3 @@
-import type { PrivateBlobHandle } from "@agent-native/core/private-blob";
 import { and, desc, eq, gte, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { CHANNEL_JOIN_REWARD_MESOBE } from "../../shared/economics.js";
@@ -610,15 +609,12 @@ export async function submitSocialTaskProof(
       );
     if (!upload)
       throw new SocialError("Upload the task screenshot again.", 400);
-    let handle: PrivateBlobHandle;
-    try {
-      handle = JSON.parse(upload.screenshotHandle) as PrivateBlobHandle;
-    } catch {
-      throw new SocialError("Upload the task screenshot again.", 400);
-    }
     if (
-      handle.opaque !== true ||
-      handle.metadata?.purpose !== "social-task-proof"
+      !upload.telegramFileId ||
+      !upload.telegramChatId ||
+      !upload.telegramMessageId ||
+      !upload.mimeType ||
+      !upload.uploadedAt
     ) {
       throw new SocialError("Upload the task screenshot again.", 400);
     }
@@ -657,7 +653,12 @@ export async function submitSocialTaskProof(
         .update(socialTaskSubmissions)
         .set({
           profileUrl,
-          screenshotHandle: upload.screenshotHandle,
+          screenshotHandle: null,
+          telegramFileId: upload.telegramFileId,
+          telegramChatId: upload.telegramChatId,
+          telegramMessageId: upload.telegramMessageId,
+          mimeType: upload.mimeType,
+          uploadedAt: upload.uploadedAt,
           status: "pending",
           createdAt: now,
           reviewedAt: null,
@@ -671,7 +672,12 @@ export async function submitSocialTaskProof(
         campaignId: id,
         telegramId,
         profileUrl,
-        screenshotHandle: upload.screenshotHandle,
+        screenshotHandle: null,
+        telegramFileId: upload.telegramFileId,
+        telegramChatId: upload.telegramChatId,
+        telegramMessageId: upload.telegramMessageId,
+        mimeType: upload.mimeType,
+        uploadedAt: upload.uploadedAt,
         status: "pending",
         createdAt: now,
       });
@@ -689,7 +695,6 @@ export async function listSocialTaskSubmissions(
       campaignId: socialTaskSubmissions.campaignId,
       telegramId: socialTaskSubmissions.telegramId,
       profileUrl: socialTaskSubmissions.profileUrl,
-      screenshotHandle: socialTaskSubmissions.screenshotHandle,
       status: socialTaskSubmissions.status,
       createdAt: socialTaskSubmissions.createdAt,
       reviewNote: socialTaskSubmissions.reviewNote,
@@ -709,7 +714,13 @@ export async function listSocialTaskSubmissions(
 
 export async function getSocialTaskSubmission(id: string) {
   const [submission] = await getDb()
-    .select({ screenshotHandle: socialTaskSubmissions.screenshotHandle })
+    .select({
+      screenshotHandle: socialTaskSubmissions.screenshotHandle,
+      telegramFileId: socialTaskSubmissions.telegramFileId,
+      telegramChatId: socialTaskSubmissions.telegramChatId,
+      telegramMessageId: socialTaskSubmissions.telegramMessageId,
+      mimeType: socialTaskSubmissions.mimeType,
+    })
     .from(socialTaskSubmissions)
     .where(eq(socialTaskSubmissions.id, id));
   return submission;

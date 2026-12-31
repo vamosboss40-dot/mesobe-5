@@ -463,7 +463,7 @@ export default function AdminSocialTasksRoute() {
 
 function ProofImage({ id }: { id: string }) {
   const [src, setSrc] = useState("");
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   useEffect(() => {
     let url = "";
     let active = true;
@@ -473,15 +473,24 @@ function ProofImage({ id }: { id: string }) {
         url = URL.createObjectURL(blob);
         setSrc(url);
       })
-      .catch(() => {
-        if (active) setError(true);
+      .catch((cause) => {
+        if (active) {
+          setError(
+            cause instanceof Error ? cause.message : "Screenshot unavailable.",
+          );
+        }
       });
     return () => {
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
   }, [id]);
-  if (error) return <p className="admin-note">Screenshot unavailable.</p>;
+  if (error)
+    return (
+      <p className="admin-note" role="alert">
+        {error}
+      </p>
+    );
   return src ? (
     <img
       className="admin-social-proof-image"

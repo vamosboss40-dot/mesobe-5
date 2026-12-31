@@ -76,7 +76,10 @@ export async function adminProofImage(id: string) {
     appPath(`/api/admin/social-task-submissions/${id}/image`),
     { headers: { "x-telegram-init-data": getTelegramInitData() } },
   );
-  if (!response.ok) throw new Error("Screenshot unavailable.");
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error ?? "Screenshot unavailable.");
+  }
   return response.blob();
 }
 

@@ -214,13 +214,11 @@ describe("social campaign escrow", () => {
         .values({
           id,
           telegramId: MEMBER_A,
-          screenshotHandle: JSON.stringify({
-            id: `blob-${id}`,
-            provider: "test",
-            opaque: true,
-            encrypted: false,
-            metadata: { purpose: "social-task-proof", telegramId: MEMBER_A },
-          }),
+          telegramFileId: `file-${id}`,
+          telegramChatId: "-100123",
+          telegramMessageId: 42,
+          mimeType: "image/png",
+          uploadedAt: Date.now(),
           createdAt: Date.now(),
         });
       return id;
@@ -247,6 +245,10 @@ describe("social campaign escrow", () => {
     expect(rejected).toMatchObject({
       status: "rejected",
       reviewNote: "Need clearer proof.",
+      telegramFileId: "file-proof-reject-1",
+      telegramChatId: "-100123",
+      telegramMessageId: 42,
+      mimeType: "image/png",
     });
     expect(await balanceOf(MEMBER_A)).toBe(27);
 

@@ -14,10 +14,8 @@ export default defineEventHandler(async (event) => {
     return json({ error: "Invalid submission status." }, 400);
   }
   return respond(async () => ({
-    submissions: (
-      await listSocialTaskSubmissions(requested as (typeof STATUSES)[number])
-    ).map(
-      ({ screenshotHandle: _screenshotHandle, ...submission }) => submission,
+    submissions: await listSocialTaskSubmissions(
+      requested as (typeof STATUSES)[number],
     ),
   }));
 });
