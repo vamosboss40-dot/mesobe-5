@@ -18,6 +18,8 @@ import { AdminNavLink } from "@/components/AdminNavLink";
 import { AdsgramGateLink } from "@/components/AdsgramGateLink";
 import { AdsgramTaskCard } from "@/components/earn/AdsgramTaskCard";
 import { showAd } from "@/lib/adsgram";
+import { loadGigaHubOfferWall } from "@/lib/gigahub";
+import type { GigaHubOfferWall } from "@/lib/gigahub";
 import { mesobeApi, useMesobeStatus } from "@/lib/mesobe";
 import { loadMonetagSdk } from "@/lib/monetag";
 import type { MonetagShow } from "@/lib/monetag";
@@ -112,8 +114,10 @@ export default function EarnRoute() {
   const [softLight, setSoftLight] = useState(false);
   const [playing, setPlaying] = useState<AdType | null>(null);
   const [adTab, setAdTab] = useState<
-    "adsgram" | "monetag" | "onclicka" | "tads"
+    "adsgram" | "monetag" | "onclicka" | "tads" | "gigahub"
   >("adsgram");
+  const [gigaHubSdk, setGigaHubSdk] = useState<GigaHubOfferWall | null>(null);
+  const [gigaHubMessage, setGigaHubMessage] = useState("");
   const [monetagReady, setMonetagReady] = useState(false);
   const [monetagShow, setMonetagShow] = useState<MonetagShow | null>(null);
   const [monetagSessionId, setMonetagSessionId] = useState<string | null>(null);
@@ -147,6 +151,7 @@ export default function EarnRoute() {
   const monetagEnabled = status?.adProviders.monetag === true;
   const onclickaEnabled = status?.adProviders.onclicka === true;
   const tadsEnabled = status?.adProviders.tads === true;
+  const gigaHubEnabled = status?.adProviders.gigahub === true;
   const statusLoaded = status !== undefined;
 
   // Server time, so changing the phone clock does not skip a cooldown.
@@ -169,14 +174,65 @@ export default function EarnRoute() {
       monetagEnabled ? "monetag" : null,
       onclickaEnabled ? "onclicka" : null,
       tadsEnabled ? "tads" : null,
+      gigaHubEnabled ? "gigahub" : null,
     ].filter(Boolean);
     if (!available.includes(adTab)) {
       setAdTab(
-        (available[0] as "adsgram" | "monetag" | "onclicka" | "tads") ??
-          "adsgram",
+        (available[0] as
+          | "adsgram"
+          | "monetag"
+          | "onclicka"
+          | "tads"
+          | "gigahub") ?? "adsgram",
       );
     }
-  }, [adTab, adsgramEnabled, monetagEnabled, onclickaEnabled, tadsEnabled]);
+  }, [
+    adTab,
+    adsgramEnabled,
+    gigaHubEnabled,
+    monetagEnabled,
+    onclickaEnabled,
+    tadsEnabled,
+  ]);
+
+  useEffect(() => {
+    if (!gigaHubEnabled) return;
+    let mounted = true;
+    let sdk: GigaHubOfferWall | null = null;
+    const onRewardClaim = () => {
+      if (mounted) {
+        setGigaHubMessage(
+          "GigaHub offer claimed. MESOBE credit is not available until secure reward verification is configured.",
+        );
+      }
+    };
+    setGigaHubSdk(null);
+    setGigaHubMessage("Loading GigaHub offerwall…");
+    void loadGigaHubOfferWall()
+      .then((loadedSdk) => {
+        if (!mounted) return;
+        sdk = loadedSdk;
+        sdk.on("rewardClaim", onRewardClaim);
+        setGigaHubSdk(sdk);
+        setGigaHubMessage("GigaHub offerwall is ready.");
+      })
+      .catch((failure: unknown) => {
+        if (mounted) {
+          setGigaHubMessage(
+            failure instanceof Error
+              ? failure.message
+              : "GigaHub offerwall could not load.",
+          );
+        }
+      });
+    return () => {
+      mounted = false;
+      if (sdk) {
+        sdk.off("rewardClaim", onRewardClaim);
+        sdk.close();
+      }
+    };
+  }, [gigaHubEnabled]);
 
   useEffect(() => {
     if (!monetagEnabled) return;
@@ -332,6 +388,24 @@ export default function EarnRoute() {
       );
     } finally {
       setOnclickaShowing(false);
+    }
+  }
+
+  function openGigaHubOfferWall() {
+    if (!gigaHubSdk) return;
+    if (!gigaHubSdk.hasOffers()) {
+      setGigaHubMessage("No GigaHub offers are available right now.");
+      return;
+    }
+    try {
+      gigaHubSdk.open();
+      setGigaHubMessage(
+        "GigaHub offerwall opened. MESOBE rewards are not connected yet.",
+      );
+    } catch {
+      setGigaHubMessage(
+        "GigaHub offerwall could not be opened. Please try again.",
+      );
     }
   }
 
@@ -725,7 +799,8 @@ export default function EarnRoute() {
           {(adsgramEnabled ||
             monetagEnabled ||
             onclickaEnabled ||
-            tadsEnabled) && (
+            tadsEnabled ||
+            gigaHubEnabled) && (
             <div
               className="earn-ad-tabs"
               role="tablist"
@@ -765,6 +840,18 @@ export default function EarnRoute() {
                   onClick={() => setAdTab("tads")}
                 >
                   Mesob Ad3
+                </button>
+              )}
+              {gigaHubEnabled && (
+                <button
+                  id="earn-tab-gigahub"
+                  className={adTab === "gigahub" ? "active" : ""}
+                  role="tab"
+                  aria-selected={adTab === "gigahub"}
+                  aria-controls="earn-panel-gigahub"
+                  onClick={() => setAdTab("gigahub")}
+                >
+                  Mesob Ad5
                 </button>
               )}
               {onclickaEnabled && (
@@ -1052,6 +1139,29 @@ export default function EarnRoute() {
                   </button>
                 )}
               </article>
+            </section>
+          ) : gigaHubEnabled && adTab === "gigahub" ? (
+            <section
+              id="earn-panel-gigahub"
+              role="tabpanel"
+              aria-labelledby="earn-tab-gigahub"
+              className="tads-panel"
+            >
+              <p className="giga-hub-message" role="status">
+                {gigaHubMessage || "Preparing GigaHub offerwall…"}
+              </p>
+              <p className="giga-hub-reward-note">
+                Offerwall access is available. MESOBE rewards are not connected
+                until secure server verification is configured.
+              </p>
+              <button
+                className="watch-button tads-retry"
+                type="button"
+                disabled={!gigaHubSdk}
+                onClick={openGigaHubOfferWall}
+              >
+                {gigaHubSdk ? "Open GigaHub offerwall" : "Preparing…"}
+              </button>
             </section>
           ) : (
             <p className="ad-unavailable" role="status">

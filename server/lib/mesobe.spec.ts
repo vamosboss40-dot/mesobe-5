@@ -179,6 +179,7 @@ describe("creditPendingView", () => {
       monetag: false,
       onclicka: false,
       tads: true,
+      gigahub: false,
     });
     expect((await startSession("737373", "int")).status).toBe(503);
     expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
@@ -192,7 +193,10 @@ describe("creditPendingView", () => {
       monetag: false,
       onclicka: false,
       tads: false,
+      gigahub: false,
     });
     await setAdProviderEnabled("tads", true, "admin");
+    await setAdProviderEnabled("gigahub", true, "admin");
+    expect((await getAdProviderSettings()).gigahub).toBe(true);
   });
 });

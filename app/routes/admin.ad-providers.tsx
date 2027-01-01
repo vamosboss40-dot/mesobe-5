@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { walletApi } from "@/lib/wallet";
 
-type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads";
+type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads" | "gigahub";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
 const providers: {
@@ -35,10 +35,10 @@ const providers: {
     locked: true,
   },
   {
-    id: null,
+    id: "gigahub",
     name: "Mesob Ad5",
     description:
-      "Statistics API received. Ad-serving SDK and reward verification are still needed.",
+      "GigaHub offerwall. Offers can be opened; MESOBE rewards are not connected.",
   },
 ];
 

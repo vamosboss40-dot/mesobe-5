@@ -18,6 +18,7 @@ export interface MesobeStatus {
     monetag: boolean;
     onclicka: boolean;
     tads: boolean;
+    gigahub: boolean;
   };
   actionGateBlockId: string;
   serverNow: number;

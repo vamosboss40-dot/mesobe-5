@@ -1761,6 +1761,18 @@
   text-align: center;
   font-size: 14px;
 }
+.giga-hub-message {
+  margin: 20px 0 0;
+  color: #c9d7c5;
+  text-align: center;
+  font-size: 14px;
+}
+.giga-hub-reward-note {
+  margin: 12px 0;
+  color: #aab8a5;
+  text-align: center;
+  font-size: 13px;
+}
 .missions {
   margin-top: 22px;
 }
