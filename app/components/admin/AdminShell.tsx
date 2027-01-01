@@ -2,6 +2,7 @@ import {
   IconArrowLeft,
   IconCoin,
   IconMessage,
+  IconPhoto,
   IconSettings,
   IconCreditCardPay,
   IconShieldCheck,
@@ -30,6 +31,7 @@ const links = [
   { to: "/admin/redeem-codes", label: "Redeem codes", icon: IconTicket },
   { to: "/admin/social-tasks", label: "Social tasks", icon: IconSpeakerphone },
   { to: "/admin/social-rewards", label: "Campaign rewards", icon: IconCoin },
+  { to: "/admin/billboards", label: "Home billboards", icon: IconPhoto },
   { to: "/admin/ad-providers", label: "Ad providers", icon: IconSettings },
   { to: "/admin/broadcasts", label: "Broadcasts", icon: IconMessage },
 ];

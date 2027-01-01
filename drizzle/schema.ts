@@ -442,3 +442,47 @@ export const socialTaskRewardSettings = pgTable("social_task_reward_settings", {
   updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
   updatedBy: text("updated_by").notNull(),
 });
+
+export const homeBillboardSlides = pgTable(
+  "home_billboard_slides",
+  {
+    id: text("id").primaryKey(),
+    title: text("title").notNull(),
+    subtitle: text("subtitle").notNull(),
+    badge: text("badge"),
+    imageUrl: text("image_url").notNull(),
+    aspectRatio: text("aspect_ratio").notNull().default("16/9"),
+    ctaLabel: text("cta_label").notNull(),
+    actionType: text("action_type").notNull(),
+    actionValue: text("action_value").notNull(),
+    provider: text("provider"),
+    isActive: boolean("is_active").notNull().default(true),
+    priority: integer("priority").notNull().default(0),
+    startAt: bigint("start_at", { mode: "number" }),
+    endAt: bigint("end_at", { mode: "number" }),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+    updatedAt: bigint("updated_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("home_billboard_slides_order_idx").on(table.isActive, table.priority),
+  ],
+);
+
+export const homeBillboardEvents = pgTable(
+  "home_billboard_events",
+  {
+    id: text("id").primaryKey(),
+    eventKey: text("event_key").notNull().unique(),
+    slideId: text("slide_id").notNull(),
+    eventType: text("event_type").notNull(),
+    telegramId: text("telegram_id").notNull(),
+    viewId: text("view_id").notNull(),
+    createdAt: bigint("created_at", { mode: "number" }).notNull(),
+  },
+  (table) => [
+    index("home_billboard_events_slide_type_idx").on(
+      table.slideId,
+      table.eventType,
+    ),
+  ],
+);

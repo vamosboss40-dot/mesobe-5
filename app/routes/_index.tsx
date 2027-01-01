@@ -28,6 +28,7 @@ import {
   SpinSheet,
   useGamesStatus,
 } from "@/components/games/GameSheets";
+import { HomeBillboard } from "@/components/HomeBillboard";
 import {
   Dialog,
   DialogDescription,
@@ -165,6 +166,8 @@ export default function HomeRoute() {
             </div>
             <span className="greeting-sparkle">✳</span>
           </section>
+
+          <HomeBillboard onMessage={setMessage} />
 
           <section className="balance-card">
             <div className="balance-head">
