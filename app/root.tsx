@@ -105,6 +105,7 @@ const PUBLIC_PATHS = [
   "/leaderboard",
   "/profile",
   "/admin",
+  "/admin/users",
   "/admin/deposits",
   "/admin/withdrawals",
   "/admin/redeem-codes",

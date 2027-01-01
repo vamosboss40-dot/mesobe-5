@@ -3888,6 +3888,81 @@
   display: grid;
   gap: 11px;
 }
+.admin-users-panel {
+  display: grid;
+  gap: 14px;
+}
+.admin-users-heading,
+.admin-users-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.admin-users-heading h2 {
+  margin: 0;
+  color: #f3f8ed;
+  font-size: 17px;
+}
+.admin-users-heading p {
+  margin: 5px 0 0;
+  color: #9aac96;
+  font-size: 12px;
+}
+.admin-users-heading > strong {
+  color: #b8ee59;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.admin-users-search {
+  width: min(100%, 420px);
+}
+.admin-users-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #254226;
+  border-radius: 13px;
+  background: #07190c;
+}
+.admin-users-table {
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.admin-users-table th,
+.admin-users-table td {
+  padding: 13px 15px;
+  border-bottom: 1px solid #1c3b20;
+  font-size: 12px;
+}
+.admin-users-table th {
+  color: #9aac96;
+  background: #0b2110;
+  font-weight: 700;
+}
+.admin-users-table td {
+  color: #d2decf;
+}
+.admin-users-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.admin-users-table th:last-child,
+.admin-users-table td:last-child {
+  text-align: right;
+}
+.admin-users-table td:last-child {
+  color: #b8ee59;
+  font-weight: 750;
+  white-space: nowrap;
+}
+.admin-users-pagination > span {
+  color: #9aac96;
+  font-size: 12px;
+}
+.admin-users-pagination > div {
+  display: flex;
+  gap: 8px;
+}
 .admin-record {
   min-width: 0;
   padding: 17px 18px;

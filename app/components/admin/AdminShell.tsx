@@ -8,6 +8,7 @@ import {
   IconShieldCheck,
   IconSpeakerphone,
   IconTicket,
+  IconUsers,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ export function useAdminAccess() {
 
 const links = [
   { to: "/admin", label: "Overview", icon: IconShieldCheck, end: true },
+  { to: "/admin/users", label: "Users", icon: IconUsers },
   { to: "/admin/deposits", label: "Deposits", icon: IconCoin },
   { to: "/admin/withdrawals", label: "Withdrawals", icon: IconCreditCardPay },
   { to: "/admin/redeem-codes", label: "Redeem codes", icon: IconTicket },
