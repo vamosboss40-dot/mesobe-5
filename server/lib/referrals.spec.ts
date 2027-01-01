@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
+import { eq, inArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
-import { eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 const hoisted = vi.hoisted(() => ({ db: null as unknown }));
@@ -22,14 +22,17 @@ const {
   REFERRAL_COMMISSION_PERCENT,
   REFERRAL_QUALIFY_ADS,
   REFERRAL_REWARD_MESOBE,
-} = await import(
-  "../../shared/economics.js"
-);
+} = await import("../../shared/economics.js");
 
 const db = () => hoisted.db as ReturnType<typeof drizzle<typeof schema>>;
 
 const REFERRER = "7000";
 const INVITEE = "7001";
+
+async function rewardAds(telegramId: string) {
+  await startSession(telegramId, "reward");
+  return { credited: await creditPendingView(telegramId, "reward", "adsgram") };
+}
 
 async function balanceOf(telegramId: string) {
   const [wallet] = await db()
@@ -67,15 +70,13 @@ describe("referrals", () => {
       for (let watched = 1; watched <= REFERRAL_QUALIFY_ADS + 1; watched++) {
         now += 60_000;
         spy.mockReturnValue(now);
-        await startSession(INVITEE, "reward");
-        expect(await creditPendingView(INVITEE, "reward", "adsgram")).toBe(
-          true,
-        );
+        expect(await rewardAds(INVITEE)).toMatchObject({ credited: true });
         const expected =
           watched === REFERRAL_QUALIFY_ADS
             ? REFERRAL_REWARD_MESOBE
             : watched > REFERRAL_QUALIFY_ADS
-              ? REFERRAL_REWARD_MESOBE + Math.floor((MESOBE_PER_AD * REFERRAL_COMMISSION_PERCENT) / 100)
+              ? REFERRAL_REWARD_MESOBE +
+                Math.floor((MESOBE_PER_AD * REFERRAL_COMMISSION_PERCENT) / 100)
               : 0;
         expect(await balanceOf(REFERRER)).toBe(expected);
       }
@@ -116,8 +117,7 @@ describe("referrals", () => {
       for (let watched = 1; watched <= REFERRAL_QUALIFY_ADS; watched++) {
         now += 60_000;
         spy.mockReturnValue(now);
-        await startSession("7011", "reward");
-        await creditPendingView("7011", "reward", "adsgram");
+        await rewardAds("7011");
       }
     } finally {
       spy.mockRestore();
@@ -128,7 +128,10 @@ describe("referrals", () => {
       .select()
       .from(schema.referrals)
       .where(eq(schema.referrals.inviteeTelegramId, "7011"));
-    expect(referral).toMatchObject({ blockedReason: "shared_ip", qualifiedAt: null });
+    expect(referral).toMatchObject({
+      blockedReason: "shared_ip",
+      qualifiedAt: null,
+    });
   });
 
   it("rejects every referral whose invitees share an IP with each other", async () => {
@@ -148,8 +151,7 @@ describe("referrals", () => {
         now += 60_000;
         spy.mockReturnValue(now);
         for (const invitee of ["7021", "7022"]) {
-          await startSession(invitee, "reward");
-          await creditPendingView(invitee, "reward", "adsgram");
+          await rewardAds(invitee);
         }
       }
     } finally {

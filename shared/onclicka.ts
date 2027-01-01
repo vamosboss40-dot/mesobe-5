@@ -1,0 +1,2 @@
+export const ONCLICKA_AD_CODE_ID = 478326;
+export const ONCLICKA_SPOT_ID = 6157963;

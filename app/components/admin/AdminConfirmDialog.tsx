@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import {
   Dialog,
   DialogDescription,
@@ -11,6 +13,8 @@ export function AdminConfirmDialog({
   description,
   confirmLabel,
   pending,
+  confirmDisabled = false,
+  children,
   onOpenChange,
   onConfirm,
 }: {
@@ -19,6 +23,8 @@ export function AdminConfirmDialog({
   description: string;
   confirmLabel: string;
   pending: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
   onOpenChange: (open: boolean) => void;
   onConfirm: () => void;
 }) {
@@ -27,6 +33,7 @@ export function AdminConfirmDialog({
       <DialogPopup className="admin-confirm-dialog">
         <DialogTitle>{title}</DialogTitle>
         <DialogDescription>{description}</DialogDescription>
+        {children}
         <div className="admin-dialog-actions">
           <button
             className="admin-button admin-button-secondary"
@@ -38,7 +45,7 @@ export function AdminConfirmDialog({
           <button
             className="admin-button admin-button-primary"
             onClick={onConfirm}
-            disabled={pending}
+            disabled={pending || confirmDisabled}
           >
             {pending ? "Saving…" : confirmLabel}
           </button>

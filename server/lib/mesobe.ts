@@ -19,8 +19,10 @@ const { mesobeWallets, adViews, rewardEvents } = schema;
 
 const CAP_WINDOW_MS = 12 * 60 * 60 * 1000;
 const TASK_COOLDOWN_MS = 2 * 60 * 1000;
+const INTERSTITIAL_COOLDOWN_MS = 15 * 1000;
 const REPLAY_GAP_MS = 10 * 1000;
 const INIT_DATA_MAX_AGE_S = 24 * 60 * 60;
+export const ADS_REWARD_BLOCK_ID = "68801";
 
 const RULES: Record<
   AdType,
@@ -36,7 +38,7 @@ const RULES: Record<
     cap: 25,
     sessionMs: 10 * 60 * 1000,
     reward: MESOBE_PER_AD,
-    cooldownMs: 60 * 1000,
+    cooldownMs: INTERSTITIAL_COOLDOWN_MS,
   },
   task: {
     cap: 25,
@@ -230,10 +232,41 @@ export async function startSession(telegramId: string, adType: AdType) {
   const now = Date.now();
   const { cap, sessionMs, reward, cooldownMs } = RULES[adType];
   if (!(await isAdProviderEnabled("adsgram"))) {
-    return json({ error: "Adsgram is currently disabled." }, 503);
+    return json({ error: "Mesob Ad1 is currently disabled." }, 503);
   }
-  if (!adsgramConfig().blockIds[adType]) {
+  const blockId = adsgramConfig().blockIds[adType];
+  if (!blockId || (adType === "reward" && blockId !== ADS_REWARD_BLOCK_ID)) {
     return json({ error: "This ad is not set up yet." }, 503);
+  }
+
+  if (adType === "reward") {
+    const [existing] = await getDb()
+      .select({
+        id: adViews.id,
+        blockId: adViews.blockId,
+        expiresAt: adViews.expiresAt,
+      })
+      .from(adViews)
+      .where(
+        and(
+          eq(adViews.telegramId, telegramId),
+          eq(adViews.adType, "reward"),
+          eq(adViews.status, "pending"),
+        ),
+      );
+    if (
+      existing &&
+      existing.blockId === ADS_REWARD_BLOCK_ID &&
+      existing.expiresAt > now
+    ) {
+      return json({ sessionId: existing.id });
+    }
+    if (existing) {
+      await getDb()
+        .update(adViews)
+        .set({ status: "expired" })
+        .where(eq(adViews.id, existing.id));
+    }
   }
 
   const wallet = await getWallet(telegramId);
@@ -246,7 +279,7 @@ export async function startSession(telegramId: string, adType: AdType) {
   }
   const last = credits[credits.length - 1]?.creditedAt ?? 0;
   if (now - last < cooldownMs) {
-    return json({ error: "Please wait a minute before the next ad." }, 429);
+    return json({ error: "Please wait 15 seconds before the next ad." }, 429);
   }
   if (
     adType === "spin" &&
@@ -257,21 +290,24 @@ export async function startSession(telegramId: string, adType: AdType) {
 
   const sessionId = crypto.randomUUID();
   await getDb().transaction(async (tx) => {
-    await tx
-      .update(adViews)
-      .set({ status: "cancelled" })
-      .where(
-        and(
-          eq(adViews.telegramId, telegramId),
-          eq(adViews.adType, adType),
-          eq(adViews.status, "pending"),
-        ),
-      );
+    if (adType !== "reward") {
+      await tx
+        .update(adViews)
+        .set({ status: "cancelled" })
+        .where(
+          and(
+            eq(adViews.telegramId, telegramId),
+            eq(adViews.adType, adType),
+            eq(adViews.status, "pending"),
+          ),
+        );
+    }
     await tx.insert(adViews).values({
       id: sessionId,
       telegramId,
       adType,
       reward,
+      blockId: adType === "reward" ? blockId : null,
       createdAt: now,
       expiresAt: now + sessionMs,
     });
@@ -292,12 +328,12 @@ export async function cancelSession(telegramId: string, sessionId: string) {
     );
 }
 
-/** Credits the user's one open session of this type. Safe to call repeatedly. */
 export async function creditPendingView(
   telegramId: string,
   adType: AdType,
   source: "adsgram" | "debug" | "client",
 ) {
+  if (adType === "reward" && source === "client") return false;
   const now = Date.now();
   const { cap, cooldownMs } = RULES[adType];
   if (!(await isAdProviderEnabled("adsgram"))) return false;

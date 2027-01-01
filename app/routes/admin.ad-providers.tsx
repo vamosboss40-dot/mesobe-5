@@ -3,30 +3,52 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { walletApi } from "@/lib/wallet";
 
-type AdProvider = "adsgram" | "tads";
+type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads" | "gigahub";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
 const providers: {
-  id: AdProvider;
+  id: AdProvider | null;
   name: string;
   description: string;
+  locked?: boolean;
 }[] = [
   {
     id: "adsgram",
-    name: "Adsgram",
-    description: "Rewarded, interstitial, task and spin ads.",
+    name: "Mesob Ad1",
+    description: "Rewarded, interstitial, task and spin ad formats.",
+  },
+  {
+    id: "monetag",
+    name: "Mesob Ad2",
+    description: "Rewarded popup and in-app interstitial ads.",
   },
   {
     id: "tads",
-    name: "TADS",
-    description: "Fullscreen rewarded ads in the TADS tab on the Earn page.",
+    name: "Mesob Ad3",
+    description: "Fullscreen rewarded ads and sponsored placements.",
+  },
+  {
+    id: "onclicka",
+    name: "Mesob Ad4",
+    description:
+      "Unavailable until OnClickA callback authentication is verified.",
+    locked: true,
+  },
+  {
+    id: "gigahub",
+    name: "Mesob Ad5",
+    description:
+      "GigaHub offerwall. Offers can be opened; MESOBE rewards are not connected.",
   },
 ];
 
 export function meta() {
   return [
     { title: "Ad providers · Mesobe Earn" },
-    { name: "description", content: "Manage Adsgram and TADS availability" },
+    {
+      name: "description",
+      content: "Manage Mesob ad provider availability",
+    },
   ];
 }
 
@@ -80,10 +102,10 @@ export default function AdminAdProvidersRoute() {
         )}
         {settings.data && (
           <div className="admin-provider-grid">
-            {providers.map(({ id, name, description }) => {
-              const enabled = settings.data[id];
+            {providers.map(({ id, name, description, locked }) => {
+              const enabled = id ? settings.data[id] : false;
               return (
-                <article className="admin-provider-card" key={id}>
+                <article className="admin-provider-card" key={name}>
                   <div className="admin-provider-card-head">
                     <div>
                       <h2>{name}</h2>
@@ -92,31 +114,45 @@ export default function AdminAdProvidersRoute() {
                     <span
                       className={`admin-provider-status${enabled ? " is-enabled" : ""}`}
                     >
-                      {enabled ? "Enabled" : "Disabled"}
+                      {locked
+                        ? "Unavailable"
+                        : id
+                          ? enabled
+                            ? "Enabled"
+                            : "Disabled"
+                          : "Setup pending"}
                     </span>
                   </div>
-                  <button
-                    className={`admin-provider-toggle${enabled ? " is-enabled" : ""}`}
-                    type="button"
-                    role="switch"
-                    aria-checked={enabled}
-                    disabled={update.isPending}
-                    onClick={() =>
-                      update.mutate({ provider: id, enabled: !enabled })
-                    }
-                  >
-                    <span
-                      className="admin-provider-toggle-track"
-                      aria-hidden="true"
+                  {id && !locked ? (
+                    <button
+                      className={`admin-provider-toggle${enabled ? " is-enabled" : ""}`}
+                      type="button"
+                      role="switch"
+                      aria-checked={enabled}
+                      disabled={update.isPending}
+                      onClick={() =>
+                        update.mutate({ provider: id, enabled: !enabled })
+                      }
                     >
-                      <span />
-                    </span>
-                    {update.isPending
-                      ? "Saving…"
-                      : enabled
-                        ? `Disable ${name}`
-                        : `Enable ${name}`}
-                  </button>
+                      <span
+                        className="admin-provider-toggle-track"
+                        aria-hidden="true"
+                      >
+                        <span />
+                      </span>
+                      {update.isPending
+                        ? "Saving…"
+                        : enabled
+                          ? `Disable ${name}`
+                          : `Enable ${name}`}
+                    </button>
+                  ) : (
+                    <p className="admin-provider-pending">
+                      {locked
+                        ? "Enable after callback authentication is verified."
+                        : "Waiting for integration details"}
+                    </p>
+                  )}
                 </article>
               );
             })}

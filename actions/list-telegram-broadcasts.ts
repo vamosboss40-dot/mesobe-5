@@ -1,4 +1,4 @@
-import { defineAction } from "@agent-native/core/action";
+import { defineAction, fail } from "@agent-native/core/action";
 import { z } from "zod";
 
 import { listTelegramBroadcasts } from "../server/lib/telegram-broadcasts.js";
@@ -8,6 +8,7 @@ const item = z.object({
   id: z.string(),
   message: z.string(),
   imageUrl: z.string().nullable(),
+  hasImage: z.boolean(),
   createdBy: z.string(),
   createdAt: z.number(),
   completedAt: z.number().nullable(),
@@ -39,6 +40,25 @@ export default defineAction({
   http: { method: "GET" },
   run: async (_args, ctx) => {
     await requireBroadcastAdmin(ctx?.requestHeaders);
-    return { broadcasts: await listTelegramBroadcasts() };
+    try {
+      return { broadcasts: await listTelegramBroadcasts() };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : String(error);
+      if (
+        /telegram_file_id|telegram_chat_id|telegram_message_id|image_mime_type/i.test(
+          detail,
+        )
+      ) {
+        fail(
+          "Broadcast database setup is incomplete. Apply all statements in migration 0019, including the four ALTER TABLE statements.",
+          { errorCode: "broadcast_schema_incomplete", statusCode: 503 },
+        );
+      }
+      console.error("[telegram-broadcast] history query failed", detail);
+      fail("Could not load broadcast history. Try again or contact support.", {
+        errorCode: "broadcast_history_failed",
+        statusCode: 500,
+      });
+    }
   },
 });

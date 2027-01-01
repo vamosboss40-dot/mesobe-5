@@ -1,5 +1,5 @@
-import { createElement, useEffect, useRef, useState } from "react";
 import { IconCoin, IconPlayerPlay } from "@tabler/icons-react";
+import { createElement, useEffect, useRef, useState } from "react";
 
 import { loadAdsgram } from "@/lib/adsgram";
 
@@ -62,11 +62,20 @@ export function AdsgramTaskCard(props: Props) {
   return (
     <section className="ad-task-card">
       <div className="ad-task-heading">
-        <span className="task-play"><IconPlayerPlay size={24} /></span>
-        <div><h3>Adsgram Task</h3><p>No limit · 2-minute break after each reward</p></div>
-        <span className="task-reward"><IconCoin size={17} /> +{reward}</span>
+        <span className="task-play">
+          <IconPlayerPlay size={24} />
+        </span>
+        <div>
+          <h3>Mesob Ad1 Task</h3>
+          <p>No limit · 2-minute break after each reward</p>
+        </div>
+        <span className="task-reward">
+          <IconCoin size={17} /> +{reward}
+        </span>
       </div>
-      <div className="ad-task-steps">1. Watch ads&nbsp; → &nbsp;2. Continue&nbsp; → &nbsp;3. +{reward} MESOBE</div>
+      <div className="ad-task-steps">
+        1. Watch ads&nbsp; → &nbsp;2. Continue&nbsp; → &nbsp;3. +{reward} MESOBE
+      </div>
 
       {showTask ? (
         createElement(
@@ -75,19 +84,31 @@ export function AdsgramTaskCard(props: Props) {
             key: attempt,
             ref: taskRef,
             class: "adsgram-task",
-            "data-block-id": blockId.startsWith("task-") ? blockId : `task-${blockId}`,
+            "data-block-id": blockId.startsWith("task-")
+              ? blockId
+              : `task-${blockId}`,
             "data-debug": String(debug),
           },
           <span slot="reward">+{reward} MESOBE</span>,
-          <div slot="button" className="watch-button adsgram-task-button">Watch ads</div>,
-          <div slot="claim" className="watch-button adsgram-task-button">Claim</div>,
-          <div slot="done" className="watch-button adsgram-task-button">Done</div>,
+          <div slot="button" className="watch-button adsgram-task-button">
+            Watch ads
+          </div>,
+          <div slot="claim" className="watch-button adsgram-task-button">
+            Claim
+          </div>,
+          <div slot="done" className="watch-button adsgram-task-button">
+            Done
+          </div>,
         )
       ) : (
         <div className="ad-preview">
           <div className="ad-placeholder" />
-          <div className="ad-preview-copy"><span>+{reward} MESOBE · Watch ads, then Continue</span></div>
-          <button className="watch-button" disabled>{cooldownLabel ?? "Watch ads"}</button>
+          <div className="ad-preview-copy">
+            <span>+{reward} MESOBE · Watch ads, then Continue</span>
+          </div>
+          <button className="watch-button" disabled>
+            {cooldownLabel ?? "Watch ads"}
+          </button>
         </div>
       )}
 
@@ -95,13 +116,21 @@ export function AdsgramTaskCard(props: Props) {
         <div className="ad-fallback" role="status">
           <p>{problem} Earn with another ad instead.</p>
           <div>
-            <button onClick={() => props.onFallback("reward")}>Adsgram Rewards</button>
-            <button onClick={() => props.onFallback("int")}>Adsgram Int</button>
+            <button onClick={() => props.onFallback("reward")}>
+              Mesob Ad1 Rewards
+            </button>
+            <button onClick={() => props.onFallback("int")}>
+              Mesob Ad1 Int
+            </button>
             <button onClick={retry}>Retry</button>
           </div>
         </div>
       ) : (
-        notice && <p className="ad-unavailable" role="status">{notice}</p>
+        notice && (
+          <p className="ad-unavailable" role="status">
+            {notice}
+          </p>
+        )
       )}
     </section>
   );

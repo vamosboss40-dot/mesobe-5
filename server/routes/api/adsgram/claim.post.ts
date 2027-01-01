@@ -1,11 +1,10 @@
 import { defineEventHandler } from "h3";
 import { z } from "zod";
 
-import { creditPendingView, json} from "../../../lib/mesobe.js";
 import { requireVerifiedUser } from "../../../lib/access.js";
+import { creditPendingView, json } from "../../../lib/mesobe.js";
 
-// Task and Interstitial send no server postback, so the app reports completion.
-// Caps, cooldowns and session expiry are still enforced server-side.
+// Task and interstitial send no server postback, so the app reports completion.
 export default defineEventHandler(async (event) => {
   const user = await requireVerifiedUser(event.req);
   if (user instanceof Response) {
@@ -14,7 +13,9 @@ export default defineEventHandler(async (event) => {
   }
 
   const parsed = z
-    .object({ adType: z.enum(["reward", "int", "task"]) })
+    .object({
+      adType: z.enum(["int", "task"]),
+    })
     .safeParse(await event.req.json().catch(() => null));
   if (!parsed.success) {
     console.warn("[adsgram] claim rejected: invalid body");
@@ -23,7 +24,9 @@ export default defineEventHandler(async (event) => {
 
   const credited = await creditPendingView(user, parsed.data.adType, "client");
   if (!credited) {
-    console.warn(`[adsgram] claim not credited (${parsed.data.adType}): no open session, cap, or cooldown`);
+    console.warn(
+      `[adsgram] claim not credited (${parsed.data.adType}): no open session, cap, or cooldown`,
+    );
   }
   return json({ credited });
 });

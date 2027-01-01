@@ -1,6 +1,8 @@
 import {
   IconArrowsExchange,
+  IconBrandInstagram,
   IconBrandTelegram,
+  IconBrandTiktok,
   IconCheck,
   IconPlayerPlay,
   IconDownload,
@@ -26,6 +28,13 @@ import {
   SpinSheet,
   useGamesStatus,
 } from "@/components/games/GameSheets";
+import { HomeBillboard } from "@/components/HomeBillboard";
+import {
+  Dialog,
+  DialogDescription,
+  DialogPopup,
+  DialogTitle,
+} from "@/components/ui/base-ui";
 import { WalletSheet } from "@/components/wallet/WalletSheet";
 import { showActionGate } from "@/lib/adsgram";
 import { formatEtb, useMesobeStatus } from "@/lib/mesobe";
@@ -48,6 +57,7 @@ const navItems = [
 
 export default function HomeRoute() {
   const [message, setMessage] = useState("");
+  const [socialContactOpen, setSocialContactOpen] = useState(false);
   const [code, setCode] = useState("");
   const [softLight, setSoftLight] = useState(false);
   const [walletTab, setWalletTab] = useState<"swap" | "withdraw" | null>(null);
@@ -105,6 +115,16 @@ export default function HomeRoute() {
     },
   });
   const balance = status?.balance;
+  const configuredAdminUsername =
+    import.meta.env.VITE_ADMIN_TELEGRAM_USERNAME?.trim().replace(/^@/, "");
+  const adminUsername =
+    configuredAdminUsername &&
+    /^[a-zA-Z0-9_]{5,32}$/.test(configuredAdminUsername)
+      ? configuredAdminUsername
+      : null;
+  const adminTelegramUrl = adminUsername
+    ? `https://t.me/${adminUsername}`
+    : null;
 
   const comingSoon = (name: string) => setMessage(`${name} is coming soon.`);
 
@@ -146,6 +166,8 @@ export default function HomeRoute() {
             </div>
             <span className="greeting-sparkle">✳</span>
           </section>
+
+          <HomeBillboard onMessage={setMessage} />
 
           <section className="balance-card">
             <div className="balance-head">
@@ -216,6 +238,66 @@ export default function HomeRoute() {
             </div>
             <span className="promo-go">Create →</span>
           </Link>
+          <button
+            className="promo-card social-promo-card"
+            type="button"
+            onClick={() => setSocialContactOpen(true)}
+          >
+            <span className="promo-icon social-promo-icon">
+              <IconBrandTiktok size={21} />
+              <IconBrandInstagram size={21} />
+            </span>
+            <div>
+              <strong>Promote your TikTok &amp; Instagram accounts</strong>
+              <p>Ask the admin to add a social task</p>
+            </div>
+            <span className="promo-go">Info →</span>
+          </button>
+
+          <Dialog open={socialContactOpen} onOpenChange={setSocialContactOpen}>
+            <DialogPopup
+              className="join-gate-overlay"
+              backdropClassName="join-gate-backdrop"
+              showClose={false}
+            >
+              <div className="join-gate-panel social-contact-panel">
+                <DialogTitle>
+                  Promote your TikTok &amp; Instagram accounts
+                </DialogTitle>
+                <DialogDescription>
+                  የTikTok ወይም Instagram task እንዲጨመርልዎ አድሚኑን በTelegram ያናግሩ።
+                </DialogDescription>
+                {adminTelegramUrl ? (
+                  <a
+                    className="task-start social-contact-link"
+                    href={adminTelegramUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={(event) => {
+                      const webApp = window.Telegram?.WebApp;
+                      if (webApp?.openTelegramLink && adminTelegramUrl) {
+                        event.preventDefault();
+                        webApp.openTelegramLink(adminTelegramUrl);
+                      }
+                    }}
+                  >
+                    @{adminUsername}
+                  </a>
+                ) : (
+                  <p className="join-gate-error" role="status">
+                    Админы Telegram нэр тохируулаагүй байна.
+                  </p>
+                )}
+                <button
+                  className="camp-submit"
+                  type="button"
+                  onClick={() => setSocialContactOpen(false)}
+                >
+                  Хаах
+                </button>
+              </div>
+            </DialogPopup>
+          </Dialog>
 
           <section className="challenge card">
             <div className="challenge-heading">
@@ -223,21 +305,20 @@ export default function HomeRoute() {
                 <IconTrophy size={29} stroke={1.8} />
               </span>
               <div className="challenge-title">
-                <h2>Weekly Challenge</h2>
-                <p>Top 10 Ads + Top 10 Referrals</p>
+                <h2>15-Day Leaderboards</h2>
+                <p>Task + Ad · Active Referrals</p>
               </div>
-              <span className="pool">ETB 0 pool</span>
+              <span className="pool">ETB 2,750 each</span>
             </div>
             <p className="challenge-copy">
-              ETB 0 per leaderboard · prizes are coming soon.
+              Compete in either board and earn MESOBE prizes every 15 days.
             </p>
-            <div className="waiting">Coming soon</div>
-            <button
-              className="primary-button"
-              onClick={() => comingSoon("Rankings & prizes")}
+            <Link
+              className="primary-button leaderboard-home-link"
+              to="/leaderboard"
             >
-              View rankings &amp; prizes
-            </button>
+              View leaderboards
+            </Link>
           </section>
 
           <section className="redeem card">
@@ -332,6 +413,7 @@ export default function HomeRoute() {
                 }
                 className={label === "Home" ? "selected" : ""}
                 current={label === "Home"}
+                gate={label === "Profile"}
                 onNavigate={() =>
                   label === "Home" &&
                   window.scrollTo({ top: 0, behavior: "smooth" })

@@ -31,6 +31,14 @@ For custom branding, keep `server/plugins/agent-native-email-branding.ts` aligne
   default; add one only when the user asks.
 - Use `navigate` when supported and `view-screen` for a fresh read of visible details; basic navigation is already in `<current-screen>`.
 
+## Admin overview
+
+The signed Telegram admin-only overview reports unique users, completed social claims, and credited ad-task completions (all-time and today in UTC). Pending and cancelled ad sessions do not count.
+
+## TikTok and Instagram social tasks
+
+Authorized admins manage external social tasks at `/admin/social-tasks`. `POST /api/admin/social-tasks` creates and funds a TikTok or Instagram task from the admin's MESOBE wallet using the standard campaign escrow and fee. Users submit a same-platform username and a screenshot through `POST /api/social/task-proof-image`, which forwards it to the private Telegram proof channel and returns a user-owned upload id; `POST /api/social/campaigns/:id/submit` consumes it with the username and stores the canonical platform profile URL. Neon stores Telegram file, chat, message, MIME, and upload-time references only, never screenshot bytes. Admins view images through the protected `/api/admin/social-task-submissions/:id/image` proxy, which calls Telegram's `getFile` server-side. Only pending proof is credited after `POST /api/admin/social-task-submissions/:id/review` approves it. Rejected proof can be submitted again. The resulting MESOBE goes to the user's wallet; cash/crypto withdrawal remains in the normal admin payout queue. Configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_PROOF_CHANNEL_ID` in the deployment environment, and make the bot an admin in the private channel.
+
 ## Telegram broadcasts
 
 The `/admin/broadcasts` UI creates text or uploaded-image messages for registered bot users. Existing wallet users are backfilled once; future recipients are captured when the webhook receives `/start`, and users who block the bot are excluded from later broadcasts. `create-telegram-broadcast`, `list-telegram-broadcasts`, `process-telegram-broadcast-batch`, `retry-failed-telegram-deliveries`, and `resolve-telegram-broadcast-delivery` are UI-only actions (`agentTool: false`) and require signed Telegram admin headers. The multipart `POST /api/admin/broadcast-image` route also checks `requireAdmin` and fails closed when durable file storage is unavailable. Delivery is batched and persisted; do not automatically retry `sending`/`uncertain` deliveries because Telegram may already have accepted them. A retry of an uncertain delivery can duplicate a message and requires an explicit admin confirmation.

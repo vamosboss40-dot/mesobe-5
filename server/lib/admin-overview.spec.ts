@@ -58,9 +58,26 @@ describe("admin overview", () => {
         },
       ]);
 
-    await expect(getAdminOverview()).resolves.toEqual({
-      totalUsers: 3,
-      completedTasks: 2,
-    });
+    const dayStart = Date.UTC(2025, 0, 15);
+    const clock = vi.spyOn(Date, "now").mockReturnValue(dayStart + 12 * 60 * 60 * 1000);
+    try {
+      await db().insert(schema.adViews).values([
+        { id: "ad-before", telegramId: "a", adType: "task", status: "credited", reward: 1, createdAt: dayStart - 1000, expiresAt: dayStart, creditedAt: dayStart - 1 },
+        { id: "ad-today", telegramId: "a", adType: "task", status: "credited", reward: 1, createdAt: dayStart, expiresAt: dayStart + 1000, creditedAt: dayStart },
+        { id: "ad-next-day", telegramId: "a", adType: "task", status: "credited", reward: 1, createdAt: dayStart, expiresAt: dayStart + 1000, creditedAt: dayStart + 86_400_000 },
+        { id: "ad-pending", telegramId: "a", adType: "task", status: "pending", reward: 1, createdAt: dayStart, expiresAt: dayStart + 1000 },
+        { id: "ad-cancelled", telegramId: "a", adType: "task", status: "cancelled", reward: 1, createdAt: dayStart, expiresAt: dayStart + 1000, creditedAt: dayStart },
+        { id: "ad-other", telegramId: "a", adType: "reward", status: "credited", reward: 1, createdAt: dayStart, expiresAt: dayStart + 1000, creditedAt: dayStart },
+      ]);
+
+      await expect(getAdminOverview()).resolves.toEqual({
+        totalUsers: 3,
+        completedTasks: 2,
+        completedAdTasks: 3,
+        completedAdTasksToday: 1,
+      });
+    } finally {
+      clock.mockRestore();
+    }
   });
 });

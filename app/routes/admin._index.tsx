@@ -1,10 +1,13 @@
 import {
   IconArrowUpRight,
+  IconCalendarStats,
   IconCoin,
   IconCreditCardPay,
   IconListCheck,
+  IconSpeakerphone,
   IconTicket,
   IconUsers,
+  IconVideo,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
@@ -28,9 +31,12 @@ export default function AdminIndexRoute() {
   const overview = useQuery({
     queryKey: ["admin-overview-stats"],
     queryFn: () =>
-      walletApi<{ totalUsers: number; completedTasks: number }>(
-        "admin/overview",
-      ),
+      walletApi<{
+        totalUsers: number;
+        completedTasks: number;
+        completedAdTasks: number;
+        completedAdTasksToday: number;
+      }>("admin/overview"),
     retry: false,
     enabled: access.data?.isAdmin === true,
   });
@@ -77,7 +83,7 @@ export default function AdminIndexRoute() {
             <IconListCheck size={22} />
           </span>
           <span className="admin-overview-copy">
-            <strong>Completed tasks</strong>
+            <strong>Completed social tasks</strong>
             <span>Social task claims completed</span>
           </span>
           <span className="admin-overview-count">
@@ -86,6 +92,38 @@ export default function AdminIndexRoute() {
               : overview.isError
                 ? "!"
                 : overview.data.completedTasks.toLocaleString()}
+          </span>
+        </article>
+        <article className="admin-overview-card admin-metric-card">
+          <span className="admin-overview-icon">
+            <IconVideo size={22} />
+          </span>
+          <span className="admin-overview-copy">
+            <strong>Completed ad tasks</strong>
+            <span>All-time credited ad tasks</span>
+          </span>
+          <span className="admin-overview-count">
+            {overview.isPending
+              ? "—"
+              : overview.isError
+                ? "!"
+                : overview.data.completedAdTasks.toLocaleString()}
+          </span>
+        </article>
+        <article className="admin-overview-card admin-metric-card">
+          <span className="admin-overview-icon gold">
+            <IconCalendarStats size={22} />
+          </span>
+          <span className="admin-overview-copy">
+            <strong>Ad tasks today</strong>
+            <span>Credited today (UTC)</span>
+          </span>
+          <span className="admin-overview-count">
+            {overview.isPending
+              ? "—"
+              : overview.isError
+                ? "!"
+                : overview.data.completedAdTasksToday.toLocaleString()}
           </span>
         </article>
       </div>
@@ -126,6 +164,16 @@ export default function AdminIndexRoute() {
               : withdrawals.isError
                 ? "!"
                 : withdrawals.data.withdrawals.length}
+          </span>
+          <IconArrowUpRight className="admin-overview-arrow" size={19} />
+        </Link>
+        <Link className="admin-overview-card" to="/admin/social-tasks">
+          <span className="admin-overview-icon gold">
+            <IconSpeakerphone size={22} />
+          </span>
+          <span className="admin-overview-copy">
+            <strong>Social tasks</strong>
+            <span>Create TikTok and Instagram tasks and review proof</span>
           </span>
           <IconArrowUpRight className="admin-overview-arrow" size={19} />
         </Link>

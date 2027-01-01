@@ -1,15 +1,13 @@
+import { IconBrandTelegram, IconCoin, IconRobot } from "@tabler/icons-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { IconBrandTelegram, IconCoin, IconRobot } from "@tabler/icons-react";
 
 import {
   socialApi,
   type CampaignStatus,
   type OwnedCampaign,
 } from "@/lib/social";
-import { CHANNEL_JOIN_REWARD_MESOBE } from "../../../shared/economics";
-
 const STATUS_LABELS: Record<CampaignStatus, string> = {
   draft: "Not funded",
   active: "Active",
@@ -19,7 +17,11 @@ const STATUS_LABELS: Record<CampaignStatus, string> = {
   flagged: "Flagged by reports",
 };
 
-export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => void }) {
+export function ChannelCampaigns({
+  onMessage,
+}: {
+  onMessage: (text: string) => void;
+}) {
   const queryClient = useQueryClient();
   const [kind, setKind] = useState<"channel" | "bot">("channel");
   const [chat, setChat] = useState("");
@@ -28,11 +30,16 @@ export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => v
   const mine = useQuery({
     queryKey: ["social-mine"],
     queryFn: () =>
-      socialApi<{ feePercent: number; campaigns: OwnedCampaign[] }>("mine"),
+      socialApi<{
+        feePercent: number;
+        rewards: { channel: number; bot: number };
+        campaigns: OwnedCampaign[];
+      }>("mine"),
     retry: false,
   });
   const feePercent = mine.data?.feePercent ?? 0;
-  const escrow = CHANNEL_JOIN_REWARD_MESOBE * targetJoins;
+  const reward = mine.data?.rewards[kind];
+  const escrow = (reward ?? 0) * targetJoins;
   const fee = Math.floor((escrow * feePercent) / 100);
 
   const act = useMutation({
@@ -65,7 +72,9 @@ export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => v
   return (
     <>
       <section className="task-list">
-        <div className="task-list-heading"><h3>Create a task</h3></div>
+        <div className="task-list-heading">
+          <h3>Create a task</h3>
+        </div>
         <form onSubmit={submit} className="camp-create">
           <div className="camp-type" role="group" aria-label="Task type">
             <button
@@ -95,7 +104,11 @@ export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => v
           </p>
 
           <label className="camp-field">
-            <span>{kind === "channel" ? "Channel @username or chat ID" : "Bot @username"}</span>
+            <span>
+              {kind === "channel"
+                ? "Channel @username or chat ID"
+                : "Bot @username"}
+            </span>
             <input
               value={chat}
               onChange={(event) => setChat(event.target.value)}
@@ -117,55 +130,132 @@ export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => v
           </label>
 
           <div className="camp-summary">
-            <div className="camp-row"><span>Reward per join</span><b>{CHANNEL_JOIN_REWARD_MESOBE} MESOBE</b></div>
-            <div className="camp-row"><span>Escrow</span><b>{escrow} MESOBE</b></div>
-            <div className="camp-row"><span>Platform fee ({feePercent}%)</span><b>{fee} MESOBE</b></div>
+            <div className="camp-row">
+              <span>Reward per {kind === "channel" ? "join" : "start"}</span>
+              <b>{reward ?? "—"} MESOBE</b>
+            </div>
+            <div className="camp-row">
+              <span>Escrow</span>
+              <b>{escrow} MESOBE</b>
+            </div>
+            <div className="camp-row">
+              <span>Platform fee ({feePercent}%)</span>
+              <b>{fee} MESOBE</b>
+            </div>
             <div className="camp-row camp-total">
               <span>Taken when you fund</span>
-              <b><IconCoin size={18} /> {escrow + fee} MESOBE</b>
+              <b>
+                <IconCoin size={18} /> {escrow + fee} MESOBE
+              </b>
             </div>
             <p className="camp-note">
-              Need more MESOBE? <Link to="/profile">Top up and swap</Link> first.
+              Need more MESOBE? <Link to="/profile">Top up and swap</Link>{" "}
+              first.
             </p>
           </div>
 
-          <button type="submit" className="camp-submit" disabled={create.isPending}>
-            {create.isPending ? "Checking…" : kind === "channel" ? "Verify channel" : "Create bot task"}
+          <button
+            type="submit"
+            className="camp-submit"
+            disabled={
+              create.isPending || mine.isPending || reward === undefined
+            }
+          >
+            {create.isPending
+              ? "Checking…"
+              : kind === "channel"
+                ? "Verify channel"
+                : "Create bot task"}
           </button>
         </form>
       </section>
 
       <section className="task-list" aria-live="polite">
-        <div className="task-list-heading"><h3>Your tasks</h3></div>
-        {mine.isError && <div className="task-empty">Open this app from Telegram to manage tasks.</div>}
-        {mine.data?.campaigns.length === 0 && <div className="task-empty">No tasks yet</div>}
+        <div className="task-list-heading">
+          <h3>Your tasks</h3>
+        </div>
+        {mine.isError && (
+          <div className="task-empty">
+            Open this app from Telegram to manage tasks.
+          </div>
+        )}
+        {mine.data?.campaigns.length === 0 && (
+          <div className="task-empty">No tasks yet</div>
+        )}
         {mine.data?.campaigns.map((campaign) => (
-          <article className="task-card" key={campaign.id} style={{ flexDirection: "column", alignItems: "stretch" }}>
+          <article
+            className="task-card"
+            key={campaign.id}
+            style={{ flexDirection: "column", alignItems: "stretch" }}
+          >
             <h4>{campaign.chatTitle}</h4>
+            <p className="campaign-id">Task ID: {campaign.id}</p>
             <p>
-              {STATUS_LABELS[campaign.status]} · {campaign.completedCount}/{campaign.targetJoins} joins · +{campaign.rewardPerJoin} each
+              {STATUS_LABELS[campaign.status]} · {campaign.completedCount}/
+              {campaign.targetJoins} joins · +{campaign.rewardPerJoin} each
             </p>
             <p>Escrow left: {campaign.escrowRemaining} MESOBE</p>
             <div>
               {campaign.status === "draft" && (
-                <button className="task-start" onClick={() => act.mutate({ path: `campaigns/${campaign.id}/fund` })}>
+                <button
+                  className="task-start"
+                  onClick={() =>
+                    act.mutate({ path: `campaigns/${campaign.id}/fund` })
+                  }
+                >
                   Fund escrow
                 </button>
               )}
               {campaign.status === "active" && (
-                <button className="task-start" onClick={() => act.mutate({ path: `campaigns/${campaign.id}/status`, body: { action: "pause" } })}>Pause</button>
-              )}
-              {campaign.status === "paused" && (
-                <button className="task-start" onClick={() => act.mutate({ path: `campaigns/${campaign.id}/status`, body: { action: "resume" } })}>Resume</button>
-              )}
-              {["draft", "active", "paused"].includes(campaign.status) && (
-                <button className="task-start" onClick={() => act.mutate({ path: `campaigns/${campaign.id}/status`, body: { action: "cancel" } })}>Cancel</button>
-              )}
-              {["completed", "cancelled"].includes(campaign.status) && campaign.escrowRemaining > 0 && (
-                <button className="task-start" onClick={() => act.mutate({ path: `campaigns/${campaign.id}/refund` })}>
-                  Claim refund {campaign.escrowRemaining}
+                <button
+                  className="task-start"
+                  onClick={() =>
+                    act.mutate({
+                      path: `campaigns/${campaign.id}/status`,
+                      body: { action: "pause" },
+                    })
+                  }
+                >
+                  Pause
                 </button>
               )}
+              {campaign.status === "paused" && (
+                <button
+                  className="task-start"
+                  onClick={() =>
+                    act.mutate({
+                      path: `campaigns/${campaign.id}/status`,
+                      body: { action: "resume" },
+                    })
+                  }
+                >
+                  Resume
+                </button>
+              )}
+              {["draft", "active", "paused"].includes(campaign.status) && (
+                <button
+                  className="task-start"
+                  onClick={() =>
+                    act.mutate({
+                      path: `campaigns/${campaign.id}/status`,
+                      body: { action: "cancel" },
+                    })
+                  }
+                >
+                  Cancel
+                </button>
+              )}
+              {["completed", "cancelled"].includes(campaign.status) &&
+                campaign.escrowRemaining > 0 && (
+                  <button
+                    className="task-start"
+                    onClick={() =>
+                      act.mutate({ path: `campaigns/${campaign.id}/refund` })
+                    }
+                  >
+                    Claim refund {campaign.escrowRemaining}
+                  </button>
+                )}
             </div>
           </article>
         ))}
@@ -176,6 +266,7 @@ export function ChannelCampaigns({ onMessage }: { onMessage: (text: string) => v
 
 function successMessage(path: string) {
   if (path.endsWith("/fund")) return "Escrow funded. Your task is now active.";
-  if (path.endsWith("/refund")) return "Unspent escrow returned to your wallet.";
+  if (path.endsWith("/refund"))
+    return "Unspent escrow returned to your wallet.";
   return "Task updated.";
 }

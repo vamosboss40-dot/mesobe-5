@@ -113,6 +113,76 @@
       "when": 1798654747899,
       "tag": "0015_fearless_shockwave",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1798695530662,
+      "tag": "0016_short_sue_storm",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1798703240922,
+      "tag": "0017_cooing_whirlwind",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1798705757695,
+      "tag": "0018_petite_deathbird",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798712058991,
+      "tag": "0019_romantic_tattoo",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1798826179876,
+      "tag": "0020_brainy_ben_grimm",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798826230607,
+      "tag": "0021_worthless_quasar",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798831179393,
+      "tag": "0022_military_silverclaw",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798833265663,
+      "tag": "0023_add-home-billboard-image-uploads",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1798841916993,
+      "tag": "0024_ads-reward-click-gate",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798844536077,
+      "tag": "0025_remove-ads-reward-click-gate",
+      "breakpoints": true
     }
   ]
 }

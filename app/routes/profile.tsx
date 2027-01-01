@@ -301,7 +301,7 @@ export default function ProfileRoute() {
             <IconUsers size={23} stroke={1.8} />
             <span>Refer</span>
           </AdsgramGateLink>
-          <AdsgramGateLink to="/profile" className="selected" current>
+          <AdsgramGateLink to="/profile" gate className="selected" current>
             <IconUser size={23} stroke={1.8} />
             <span>Profile</span>
           </AdsgramGateLink>

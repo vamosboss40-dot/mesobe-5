@@ -13,7 +13,13 @@ export interface MesobeStatus {
   balance: number;
   totalWatched: number;
   debug: boolean;
-  adProviders: { adsgram: boolean; tads: boolean };
+  adProviders: {
+    adsgram: boolean;
+    monetag: boolean;
+    onclicka: boolean;
+    tads: boolean;
+    gigahub: boolean;
+  };
   actionGateBlockId: string;
   serverNow: number;
   nextTaskAvailableAt: number;

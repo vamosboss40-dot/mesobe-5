@@ -1,4 +1,6 @@
 import {
+  IconBrandInstagram,
+  IconBrandTiktok,
   IconCheck,
   IconFriends,
   IconHome,
@@ -32,6 +34,8 @@ const categories = [
   { id: "Social", label: "Social", icon: IconSpeakerphone },
   { id: "Partner", label: "Partner", icon: IconFriends },
   { id: "Bots", label: "Bots", icon: IconRobot },
+  { id: "TikTok", label: "TikTok", icon: IconBrandTiktok },
+  { id: "Instagram", label: "Instagram", icon: IconBrandInstagram },
 ] as const;
 
 type TaskCategory = (typeof categories)[number]["id"] | "AddCamp";
@@ -49,7 +53,9 @@ export default function TasksRoute() {
   const tasks = campaigns.filter((campaign) =>
     category === "Social"
       ? campaign.kind === "channel"
-      : category === "Bots" && campaign.kind === "bot",
+      : category === "Bots"
+        ? campaign.kind === "bot"
+        : category.toLowerCase() === campaign.kind,
   );
   const doneCount = tasks.filter((task) => task.claimed).length;
 
@@ -101,7 +107,8 @@ export default function TasksRoute() {
               const count = campaigns.filter(
                 (campaign) =>
                   ((id === "Social" && campaign.kind === "channel") ||
-                    (id === "Bots" && campaign.kind === "bot")) &&
+                    (id === "Bots" && campaign.kind === "bot") ||
+                    id.toLowerCase() === campaign.kind) &&
                   !campaign.claimed,
               ).length;
               return (
@@ -144,9 +151,9 @@ export default function TasksRoute() {
                   </button>
                 </div>
               </div>
-              {category === "Social" && campaignsQuery.isError && (
+              {campaignsQuery.isError && (
                 <div className="task-empty">
-                  Could not load channel tasks. Open this app from Telegram.
+                  Could not load tasks. Open this app from Telegram.
                 </div>
               )}
               {tasks.length ? (
@@ -186,7 +193,7 @@ export default function TasksRoute() {
             <IconUsers size={23} stroke={1.8} />
             <span>Refer</span>
           </AdsgramGateLink>
-          <AdsgramGateLink to="/profile">
+          <AdsgramGateLink to="/profile" gate>
             <IconUser size={23} stroke={1.8} />
             <span>Profile</span>
           </AdsgramGateLink>

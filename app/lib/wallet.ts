@@ -58,7 +58,9 @@ export async function walletApi<T>(
     method: options.method ?? (options.body === undefined ? "GET" : "POST"),
     headers: {
       "x-telegram-init-data": getTelegramInitData(),
-      ...(options.body === undefined ? {} : { "content-type": "application/json" }),
+      ...(options.body === undefined
+        ? {}
+        : { "content-type": "application/json" }),
     },
     body: options.body === undefined ? null : JSON.stringify(options.body),
   });
@@ -67,6 +69,18 @@ export async function walletApi<T>(
     throw new Error(data.error ?? "Something went wrong. Try again.");
   }
   return data as T;
+}
+
+export async function adminProofImage(id: string) {
+  const response = await fetch(
+    appPath(`/api/admin/social-task-submissions/${id}/image`),
+    { headers: { "x-telegram-init-data": getTelegramInitData() } },
+  );
+  if (!response.ok) {
+    const result = await response.json().catch(() => ({}));
+    throw new Error(result.error ?? "Screenshot unavailable.");
+  }
+  return response.blob();
 }
 
 export const DEPOSIT_STATUS_LABELS: Record<DepositStatus, string> = {
@@ -81,7 +95,10 @@ export const WITHDRAWAL_STATUS_LABELS: Record<WithdrawalStatus, string> = {
   rejected: "Rejected (refunded)",
 };
 
-export const WITHDRAW_MIN: Record<"ETB" | "USDT", number> = { ETB: 100, USDT: 0.5 };
+export const WITHDRAW_MIN: Record<"ETB" | "USDT", number> = {
+  ETB: 100,
+  USDT: 0.5,
+};
 
 export function formatCents(cents: number) {
   return (cents / 100).toFixed(2);

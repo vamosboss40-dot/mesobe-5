@@ -39,12 +39,11 @@ describe("creditPendingView", () => {
     const started = await startSession(telegramId, "reward");
     const { sessionId } = (await started.json()) as { sessionId: string };
 
+    expect(await creditPendingView(telegramId, "reward", "client")).toBe(false);
     expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(true);
-    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
     expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
       false,
     );
-    later.mockRestore();
 
     const db = hoisted.db as ReturnType<typeof drizzle>;
     const [wallet] = await db
@@ -72,10 +71,10 @@ describe("creditPendingView", () => {
 
   it("pays the same MESOBE amount for every ad type and exposes the ETB rate", async () => {
     const telegramId = "525252";
-    for (const adType of ["reward", "int"] as const) {
-      await startSession(telegramId, adType);
-      expect(await creditPendingView(telegramId, adType, "adsgram")).toBe(true);
-    }
+    await startSession(telegramId, "reward");
+    expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(true);
+    await startSession(telegramId, "int");
+    expect(await creditPendingView(telegramId, "int", "adsgram")).toBe(true);
 
     const db = hoisted.db as ReturnType<typeof drizzle>;
     const ledger = await db
@@ -96,6 +95,60 @@ describe("creditPendingView", () => {
     expect(status.rate.etbPerMesobe).toBe(ETB_PER_MESOBE);
     expect(status.balance * status.rate.etbPerMesobe).toBeCloseTo(1.5, 10);
     expect(AD_USER_SHARE_ETB).toBeCloseTo(MESOBE_PER_AD * ETB_PER_MESOBE, 10);
+  });
+
+  it("expires reward sessions after their normal lifetime", async () => {
+    const telegramId = "545454";
+    await startSession(telegramId, "reward");
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now + 10 * 60 * 1000);
+    try {
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        false,
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("enforces the reward replay cooldown", async () => {
+    const telegramId = "575757";
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      await startSession(telegramId, "reward");
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        true,
+      );
+
+      clock.mockReturnValue(now + 9_999);
+      await startSession(telegramId, "reward");
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        false,
+      );
+      clock.mockReturnValue(now + 10_000);
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        true,
+      );
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("allows another interstitial after 15 seconds", async () => {
+    const telegramId = "535353";
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      await startSession(telegramId, "int");
+      expect(await creditPendingView(telegramId, "int", "adsgram")).toBe(true);
+      clock.mockReturnValue(now + 14_999);
+      expect((await startSession(telegramId, "int")).status).toBe(429);
+      clock.mockReturnValue(now + 15_000);
+      expect((await startSession(telegramId, "int")).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("does not expose a gate placement that collides with a reward block", async () => {
@@ -123,7 +176,10 @@ describe("creditPendingView", () => {
 
     expect(await getAdProviderSettings()).toEqual({
       adsgram: false,
+      monetag: false,
+      onclicka: false,
       tads: true,
+      gigahub: false,
     });
     expect((await startSession("737373", "int")).status).toBe(503);
     expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
@@ -134,8 +190,13 @@ describe("creditPendingView", () => {
     await setAdProviderEnabled("tads", false, "admin");
     expect(await getAdProviderSettings()).toEqual({
       adsgram: true,
+      monetag: false,
+      onclicka: false,
       tads: false,
+      gigahub: false,
     });
     await setAdProviderEnabled("tads", true, "admin");
+    await setAdProviderEnabled("gigahub", true, "admin");
+    expect((await getAdProviderSettings()).gigahub).toBe(true);
   });
 });

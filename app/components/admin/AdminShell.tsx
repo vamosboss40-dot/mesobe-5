@@ -2,10 +2,13 @@ import {
   IconArrowLeft,
   IconCoin,
   IconMessage,
+  IconPhoto,
   IconSettings,
   IconCreditCardPay,
   IconShieldCheck,
+  IconSpeakerphone,
   IconTicket,
+  IconUsers,
 } from "@tabler/icons-react";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -24,9 +27,13 @@ export function useAdminAccess() {
 
 const links = [
   { to: "/admin", label: "Overview", icon: IconShieldCheck, end: true },
+  { to: "/admin/users", label: "Users", icon: IconUsers },
   { to: "/admin/deposits", label: "Deposits", icon: IconCoin },
   { to: "/admin/withdrawals", label: "Withdrawals", icon: IconCreditCardPay },
   { to: "/admin/redeem-codes", label: "Redeem codes", icon: IconTicket },
+  { to: "/admin/social-tasks", label: "Social tasks", icon: IconSpeakerphone },
+  { to: "/admin/social-rewards", label: "Campaign rewards", icon: IconCoin },
+  { to: "/admin/billboards", label: "Home billboards", icon: IconPhoto },
   { to: "/admin/ad-providers", label: "Ad providers", icon: IconSettings },
   { to: "/admin/broadcasts", label: "Broadcasts", icon: IconMessage },
 ];
@@ -34,9 +41,11 @@ const links = [
 export function AdminShell({
   title,
   children,
+  requirePageAccess = true,
 }: {
   title: string;
   children: ReactNode;
+  requirePageAccess?: boolean;
 }) {
   const access = useAdminAccess();
 
@@ -79,7 +88,9 @@ export function AdminShell({
               <span>OPERATIONS</span>
               <h1>{title}</h1>
             </div>
-            {access.isPending ? (
+            {!requirePageAccess ? (
+              children
+            ) : access.isPending ? (
               <div className="admin-notice" role="status">
                 Checking admin access…
               </div>
