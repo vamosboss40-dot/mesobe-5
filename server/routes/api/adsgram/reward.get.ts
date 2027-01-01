@@ -6,7 +6,6 @@ import {
   adsgramConfig,
   creditPendingView,
   json,
-  verifyAdsRewardCallback,
   safeEqual,
 } from "../../../lib/mesobe.js";
 
@@ -44,13 +43,10 @@ export default defineEventHandler(async (event) => {
     return json({ error: "Unknown user or block." }, 400);
   }
 
-  const result =
-    adType === "reward"
-      ? await verifyAdsRewardCallback(userId, blockId)
-      : {
-          credited: await creditPendingView(userId, adType, "adsgram"),
-          reason: "callback_processed",
-        };
+  const result = {
+    credited: await creditPendingView(userId, adType, "adsgram"),
+    reason: "callback_processed",
+  };
   if (!result.credited) {
     console.warn(
       `[adsgram] reward callback not credited: adType=${adType} reason=${result.reason}`,

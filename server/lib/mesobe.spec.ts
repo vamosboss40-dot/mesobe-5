@@ -14,15 +14,8 @@ vi.mock("../db.js", async () => {
   };
 });
 
-const {
-  ADS_REWARD_BLOCK_ID,
-  claimAdsReward,
-  creditPendingView,
-  getStatus,
-  markAdsRewardClicked,
-  startSession,
-  verifyAdsRewardCallback,
-} = await import("./mesobe.js");
+const { creditPendingView, getStatus, startSession } =
+  await import("./mesobe.js");
 const { getAdProviderSettings, setAdProviderEnabled } =
   await import("./ad-provider-settings.js");
 const { schema } = await import("../db.js");
@@ -46,22 +39,11 @@ describe("creditPendingView", () => {
     const started = await startSession(telegramId, "reward");
     const { sessionId } = (await started.json()) as { sessionId: string };
 
-    expect(await markAdsRewardClicked(telegramId, sessionId)).toMatchObject({
-      credited: false,
-      reason: "callback_pending",
-    });
-    expect(
-      await verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID),
-    ).toMatchObject({ credited: true, reason: "credited" });
-    expect(await claimAdsReward(telegramId, sessionId)).toMatchObject({
-      credited: true,
-      reason: "already_credited",
-    });
-    const later = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60_000);
+    expect(await creditPendingView(telegramId, "reward", "client")).toBe(false);
+    expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(true);
     expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
       false,
     );
-    later.mockRestore();
 
     const db = hoisted.db as ReturnType<typeof drizzle>;
     const [wallet] = await db
@@ -89,13 +71,8 @@ describe("creditPendingView", () => {
 
   it("pays the same MESOBE amount for every ad type and exposes the ETB rate", async () => {
     const telegramId = "525252";
-    const rewardSession = await startSession(telegramId, "reward");
-    const { sessionId } = (await rewardSession.json()) as { sessionId: string };
-    await verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID);
-    expect(await markAdsRewardClicked(telegramId, sessionId)).toMatchObject({
-      credited: true,
-      reason: "credited",
-    });
+    await startSession(telegramId, "reward");
+    expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(true);
     await startSession(telegramId, "int");
     expect(await creditPendingView(telegramId, "int", "adsgram")).toBe(true);
 
@@ -120,95 +97,39 @@ describe("creditPendingView", () => {
     expect(AD_USER_SHARE_ETB).toBeCloseTo(MESOBE_PER_AD * ETB_PER_MESOBE, 10);
   });
 
-  it("rejects reward claims without a click and expires late clicks", async () => {
+  it("expires reward sessions after their normal lifetime", async () => {
     const telegramId = "545454";
-    const started = await startSession(telegramId, "reward");
-    const { sessionId } = (await started.json()) as { sessionId: string };
-    expect(await claimAdsReward(telegramId, sessionId)).toMatchObject({
-      credited: false,
-      reason: "click_missing",
-    });
-
+    await startSession(telegramId, "reward");
     const now = Date.now();
     const clock = vi.spyOn(Date, "now").mockReturnValue(now + 10 * 60 * 1000);
     try {
-      expect(await claimAdsReward(telegramId, sessionId)).toMatchObject({
-        credited: false,
-        reason: "expired",
-      });
-      expect(await markAdsRewardClicked(telegramId, sessionId)).toMatchObject({
-        credited: false,
-        reason: "expired",
-      });
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        false,
+      );
     } finally {
       clock.mockRestore();
     }
   });
 
-  it("accepts the callback before the click but requires both for payout", async () => {
-    const telegramId = "555555";
-    const started = await startSession(telegramId, "reward");
-    const { sessionId } = (await started.json()) as { sessionId: string };
-
-    expect(
-      await verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID),
-    ).toMatchObject({ credited: false, reason: "click_missing" });
-    expect(await markAdsRewardClicked(telegramId, sessionId)).toMatchObject({
-      credited: true,
-      reason: "credited",
-    });
-
-    const db = hoisted.db as ReturnType<typeof drizzle>;
-    const [wallet] = await db
-      .select()
-      .from(schema.mesobeWallets)
-      .where(eq(schema.mesobeWallets.telegramId, telegramId));
-    expect(wallet?.balance).toBe(MESOBE_PER_AD);
-  });
-
-  it("rejects an Adsgram callback for a different block", async () => {
-    const telegramId = "565656";
-    const started = await startSession(telegramId, "reward");
-    const { sessionId } = (await started.json()) as { sessionId: string };
-
-    expect(await verifyAdsRewardCallback(telegramId, "68805")).toMatchObject({
-      credited: false,
-      reason: "block_mismatch",
-    });
-    expect(await markAdsRewardClicked(telegramId, sessionId)).toMatchObject({
-      credited: false,
-      reason: "callback_pending",
-    });
-  });
-
-  it("enforces the reward replay cooldown after click and callback", async () => {
+  it("enforces the reward replay cooldown", async () => {
     const telegramId = "575757";
     const now = Date.now();
     const clock = vi.spyOn(Date, "now").mockReturnValue(now);
     try {
-      const first = await startSession(telegramId, "reward");
-      const { sessionId: firstId } = (await first.json()) as {
-        sessionId: string;
-      };
-      await markAdsRewardClicked(telegramId, firstId);
-      expect(
-        await verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID),
-      ).toMatchObject({ credited: true });
+      await startSession(telegramId, "reward");
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        true,
+      );
 
       clock.mockReturnValue(now + 9_999);
-      const second = await startSession(telegramId, "reward");
-      const { sessionId: secondId } = (await second.json()) as {
-        sessionId: string;
-      };
-      await markAdsRewardClicked(telegramId, secondId);
-      expect(
-        await verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID),
-      ).toMatchObject({ credited: false, reason: "cooldown" });
+      await startSession(telegramId, "reward");
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        false,
+      );
       clock.mockReturnValue(now + 10_000);
-      expect(await claimAdsReward(telegramId, secondId)).toMatchObject({
-        credited: true,
-        reason: "credited",
-      });
+      expect(await creditPendingView(telegramId, "reward", "adsgram")).toBe(
+        true,
+      );
     } finally {
       clock.mockRestore();
     }

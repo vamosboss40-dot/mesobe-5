@@ -14,12 +14,7 @@ vi.mock("../db.js", async () => {
   };
 });
 
-const {
-  ADS_REWARD_BLOCK_ID,
-  markAdsRewardClicked,
-  startSession,
-  verifyAdsRewardCallback,
-} = await import("./mesobe.js");
+const { creditPendingView, startSession } = await import("./mesobe.js");
 const { recordReferral } = await import("./referrals.js");
 const { schema } = await import("../db.js");
 const {
@@ -35,10 +30,8 @@ const REFERRER = "7000";
 const INVITEE = "7001";
 
 async function rewardAds(telegramId: string) {
-  const response = await startSession(telegramId, "reward");
-  const { sessionId } = (await response.json()) as { sessionId: string };
-  await markAdsRewardClicked(telegramId, sessionId);
-  return verifyAdsRewardCallback(telegramId, ADS_REWARD_BLOCK_ID);
+  await startSession(telegramId, "reward");
+  return { credited: await creditPendingView(telegramId, "reward", "adsgram") };
 }
 
 async function balanceOf(telegramId: string) {

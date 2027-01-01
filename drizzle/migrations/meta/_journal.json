@@ -176,6 +176,13 @@
       "when": 1798841916993,
       "tag": "0024_ads-reward-click-gate",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1798844536077,
+      "tag": "0025_remove-ads-reward-click-gate",
+      "breakpoints": true
     }
   ]
 }

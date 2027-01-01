@@ -2,15 +2,9 @@ import { defineEventHandler } from "h3";
 import { z } from "zod";
 
 import { requireVerifiedUser } from "../../../lib/access.js";
-import {
-  ADS_REWARD_CLICK_ERROR,
-  claimAdsReward,
-  creditPendingView,
-  json,
-} from "../../../lib/mesobe.js";
+import { creditPendingView, json } from "../../../lib/mesobe.js";
 
-// Task and Interstitial send no server postback, so the app reports completion.
-// Caps, cooldowns and session expiry are still enforced server-side.
+// Task and interstitial send no server postback, so the app reports completion.
 export default defineEventHandler(async (event) => {
   const user = await requireVerifiedUser(event.req);
   if (user instanceof Response) {
@@ -20,31 +14,12 @@ export default defineEventHandler(async (event) => {
 
   const parsed = z
     .object({
-      adType: z.enum(["reward", "int", "task"]),
-      sessionId: z.string().uuid().optional(),
+      adType: z.enum(["int", "task"]),
     })
     .safeParse(await event.req.json().catch(() => null));
   if (!parsed.success) {
     console.warn("[adsgram] claim rejected: invalid body");
     return json({ error: "Invalid request." }, 400);
-  }
-
-  if (parsed.data.adType === "reward") {
-    const result = parsed.data.sessionId
-      ? await claimAdsReward(user, parsed.data.sessionId)
-      : { credited: false, reason: "session_missing" };
-    if (!result.credited) {
-      console.warn(`[adsgram] reward claim rejected: reason=${result.reason}`);
-    }
-    return json({
-      ...result,
-      error:
-        result.reason === "click_missing" ||
-        result.reason === "expired" ||
-        result.reason === "session_missing"
-          ? ADS_REWARD_CLICK_ERROR
-          : undefined,
-    });
   }
 
   const credited = await creditPendingView(user, parsed.data.adType, "client");
