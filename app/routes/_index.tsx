@@ -305,7 +305,7 @@ export default function HomeRoute() {
                 <h2>15-Day Leaderboards</h2>
                 <p>Task + Ad · Active Referrals</p>
               </div>
-              <span className="pool">ETB 2,550 each</span>
+              <span className="pool">ETB 2,750 each</span>
             </div>
             <p className="challenge-copy">
               Compete in either board and earn MESOBE prizes every 15 days.
