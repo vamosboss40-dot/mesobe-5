@@ -46,8 +46,11 @@ export const adViews = pgTable(
     adType: text("ad_type").notNull(),
     status: text("status").notNull().default("pending"),
     reward: integer("reward").notNull(),
+    blockId: text("block_id"),
     createdAt: bigint("created_at", { mode: "number" }).notNull(),
     expiresAt: bigint("expires_at", { mode: "number" }).notNull(),
+    clickedAt: bigint("clicked_at", { mode: "number" }),
+    adsgramVerifiedAt: bigint("adsgram_verified_at", { mode: "number" }),
     creditedAt: bigint("credited_at", { mode: "number" }),
   },
   (table) => [

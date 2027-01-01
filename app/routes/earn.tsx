@@ -109,6 +109,10 @@ function formatRemaining(ms: number) {
 
 export default function EarnRoute() {
   const [message, setMessage] = useState("");
+  const [rewardClickSessionId, setRewardClickSessionId] = useState<
+    string | null
+  >(null);
+  const [rewardClaiming, setRewardClaiming] = useState(false);
   const [softLight, setSoftLight] = useState(false);
   const [playing, setPlaying] = useState<AdType | null>(null);
   const [adTab, setAdTab] = useState<
@@ -587,7 +591,7 @@ export default function EarnRoute() {
 
   async function confirmReward(adType: AdType, sessionId: string) {
     setMessage("Verifying your reward…");
-    if (adType === "reward" || adType === "int" || adType === "task") {
+    if (adType === "int" || adType === "task") {
       await mesobeApi("claim", { adType });
     } else if (status?.debug) {
       await mesobeApi("confirm", { adType });
@@ -605,6 +609,43 @@ export default function EarnRoute() {
     }
     await refetch();
     setMessage("Reward not confirmed yet. Check your balance shortly.");
+  }
+
+  async function claimAdsReward() {
+    const sessionId = rewardClickSessionId;
+    if (!sessionId || rewardClaiming) return;
+    setRewardClaiming(true);
+    setMessage("Checking Ads reward verification…");
+    try {
+      const result = await mesobeApi<{
+        credited: boolean;
+        reason: string;
+        error?: string;
+      }>("claim", { adType: "reward", sessionId });
+      await refetch();
+      if (result.credited) {
+        setRewardClickSessionId(null);
+        setMessage(`+${MESOBE_PER_AD} MESOBE added.`);
+      } else if (result.error) {
+        setMessage(result.error);
+      } else if (result.reason === "callback_pending") {
+        setMessage(
+          "Adsgram reward confirmation is pending. Please try Claim again shortly.",
+        );
+      } else if (result.reason === "cooldown") {
+        setMessage("Please wait before claiming another Ads reward.");
+      } else {
+        setMessage("Ads reward could not be confirmed. Please try again.");
+      }
+    } catch (failure) {
+      setMessage(
+        failure instanceof Error
+          ? failure.message
+          : "Ads reward could not be confirmed.",
+      );
+    } finally {
+      setRewardClaiming(false);
+    }
   }
 
   async function watch(adType: "reward" | "int") {
@@ -633,7 +674,14 @@ export default function EarnRoute() {
         setMessage("No ad was completed, so no reward. Try again shortly.");
         return;
       }
-      await confirmReward(adType, sessionId);
+      if (adType === "reward") {
+        setRewardClickSessionId(sessionId);
+        setMessage(
+          "Click the verification link, then claim your MESOBE reward.",
+        );
+      } else {
+        await confirmReward(adType, sessionId);
+      }
     } catch (failure) {
       setMessage((failure as Error).message);
       await refetch();
@@ -837,6 +885,31 @@ export default function EarnRoute() {
                   );
                 })}
               </section>
+              {rewardClickSessionId && (
+                <section className="ads-reward-click-gate">
+                  <p>Verify your Mesob Ad1 click before claiming the reward.</p>
+                  <a
+                    className="admin-button admin-button-secondary"
+                    href={appPath(
+                      `/api/ads/go?session=${encodeURIComponent(rewardClickSessionId)}&userId=${encodeURIComponent(status.telegramId)}`,
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Open verification link
+                  </a>
+                  <button
+                    className="admin-button admin-button-primary"
+                    type="button"
+                    disabled={rewardClaiming}
+                    onClick={() => void claimAdsReward()}
+                  >
+                    {rewardClaiming
+                      ? "Checking…"
+                      : `Claim ${MESOBE_PER_AD} MESOBE`}
+                  </button>
+                </section>
+              )}
 
               <AdsgramTaskCard
                 blockId={status?.offers.task.blockId ?? ""}

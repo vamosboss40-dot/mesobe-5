@@ -1761,6 +1761,46 @@
   text-align: center;
   font-size: 14px;
 }
+.ads-reward-click-gate {
+  display: grid;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid #315327;
+  border-radius: 14px;
+  background: linear-gradient(130deg, #0b2810, #06180b);
+}
+.ads-reward-click-gate p {
+  margin: 0;
+  color: #c9d7c5;
+  font-size: 13px;
+}
+.ads-reward-click-gate > a,
+.ads-reward-click-gate > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid #456d2d;
+  border-radius: 22px;
+  color: #eaf5e2;
+  background: #102913;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  text-decoration: none;
+  cursor: pointer;
+}
+.ads-reward-click-gate > button {
+  border-color: transparent;
+  color: #142608;
+  background: linear-gradient(110deg, #bcf451, #69d733);
+}
+.ads-reward-click-gate > button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
 .missions {
   margin-top: 22px;
 }
