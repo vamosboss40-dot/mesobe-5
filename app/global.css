@@ -707,6 +707,185 @@
   padding: 15px 10px;
   margin-bottom: 12px;
 }
+.leaderboard-home-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.leaderboard-content {
+  padding-bottom: 110px;
+}
+.leaderboard-intro {
+  margin-top: 22px;
+}
+.leaderboard-intro .tasks-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.leaderboard-intro h1 {
+  margin: 12px 0 6px;
+  font-size: 30px;
+  letter-spacing: -0.05em;
+}
+.leaderboard-intro p {
+  margin: 0;
+  color: #9fb29a;
+  line-height: 1.45;
+}
+.leaderboard-cycle,
+.leaderboard-your-rank {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.leaderboard-cycle > div,
+.leaderboard-your-rank > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.leaderboard-cycle strong,
+.leaderboard-your-rank strong {
+  font-size: 22px;
+  letter-spacing: -0.03em;
+}
+.leaderboard-label {
+  color: #9fb29a;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+}
+.leaderboard-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 18px 0 0;
+}
+.leaderboard-tabs button {
+  min-height: 45px;
+  padding: 8px 12px;
+  border: 1px solid #28452b;
+  border-radius: 18px;
+  color: #b7c7b1;
+  background: #0b1d0e;
+  font-weight: 750;
+}
+.leaderboard-tabs button.active {
+  color: #10250a;
+  border-color: transparent;
+  background: linear-gradient(100deg, #c0f451, #53ce2f);
+}
+.leaderboard-your-score {
+  text-align: right;
+}
+.leaderboard-prizes h2,
+.leaderboard-list h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.leaderboard-prizes > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 10px;
+  margin-top: 10px;
+  border-top: 1px solid #1d3821;
+  font-size: 14px;
+}
+.leaderboard-prizes > div span {
+  color: #9fb29a;
+}
+.leaderboard-prizes > div strong {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+.leaderboard-prizes > div small,
+.leaderboard-prize-value small {
+  color: #9fb29a;
+  font-size: 10px;
+  font-weight: 600;
+}
+.leaderboard-prizes p,
+.leaderboard-note {
+  margin: 13px 0 0;
+  color: #9fb29a;
+  font-size: 12px;
+  line-height: 1.45;
+}
+.leaderboard-list-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.leaderboard-list-heading > span {
+  color: #a9ba69;
+  font-size: 12px;
+  font-weight: 750;
+}
+.leaderboard-list ol {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.leaderboard-list li {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 8px;
+  border-top: 1px solid #1d3821;
+}
+.leaderboard-list li.is-you {
+  margin: 0 -8px;
+  padding-right: 16px;
+  padding-left: 16px;
+  border-radius: 13px;
+  background: #17371b;
+}
+.leaderboard-rank {
+  flex: 0 0 28px;
+  color: #f3d642;
+  font-weight: 850;
+}
+.leaderboard-member {
+  display: grid;
+  gap: 3px;
+  flex: 1;
+  min-width: 0;
+}
+.leaderboard-member strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leaderboard-member small {
+  color: #9fb29a;
+  font-size: 11px;
+}
+.leaderboard-prize-value {
+  display: grid;
+  gap: 2px;
+  color: #d4ff68;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: right;
+  white-space: nowrap;
+}
+.leaderboard-empty,
+.leaderboard-empty-inline {
+  display: grid;
+  gap: 12px;
+  color: #a8b9a2;
+  text-align: center;
+}
+.leaderboard-empty-inline {
+  padding: 26px 10px;
+  font-size: 14px;
+}
 .primary-button,
 .gold-button {
   width: 100%;

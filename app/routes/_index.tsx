@@ -302,21 +302,20 @@ export default function HomeRoute() {
                 <IconTrophy size={29} stroke={1.8} />
               </span>
               <div className="challenge-title">
-                <h2>Weekly Challenge</h2>
-                <p>Top 10 Ads + Top 10 Referrals</p>
+                <h2>15-Day Leaderboards</h2>
+                <p>Task + Ad · Active Referrals</p>
               </div>
-              <span className="pool">ETB 0 pool</span>
+              <span className="pool">ETB 2,550 each</span>
             </div>
             <p className="challenge-copy">
-              ETB 0 per leaderboard · prizes are coming soon.
+              Compete in either board and earn MESOBE prizes every 15 days.
             </p>
-            <div className="waiting">Coming soon</div>
-            <button
-              className="primary-button"
-              onClick={() => comingSoon("Rankings & prizes")}
+            <Link
+              className="primary-button leaderboard-home-link"
+              to="/leaderboard"
             >
-              View rankings &amp; prizes
-            </button>
+              View leaderboards
+            </Link>
           </section>
 
           <section className="redeem card">

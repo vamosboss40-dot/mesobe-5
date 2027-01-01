@@ -74,6 +74,16 @@ export const referrals = pgTable(
   (table) => [index("referrals_referrer_idx").on(table.referrerTelegramId)],
 );
 
+export const leaderboardSettings = pgTable("leaderboard_settings", {
+  id: text("id").primaryKey(),
+  cycleStartedAt: bigint("cycle_started_at", { mode: "number" }).notNull(),
+});
+
+export const leaderboardSettlements = pgTable("leaderboard_settlements", {
+  id: text("id").primaryKey(),
+  settledAt: bigint("settled_at", { mode: "number" }).notNull(),
+});
+
 export const clientIps = pgTable(
   "client_ips",
   {
