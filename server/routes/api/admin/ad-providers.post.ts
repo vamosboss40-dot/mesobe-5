@@ -16,6 +16,15 @@ export default defineEventHandler(async (event) => {
 
   const parsed = body.safeParse(await event.req.json().catch(() => null));
   if (!parsed.success) return json({ error: "Invalid provider setting." }, 400);
+  if (parsed.data.provider === "onclicka" && parsed.data.enabled) {
+    return json(
+      {
+        error:
+          "OnClickA is unavailable until callback authentication is verified.",
+      },
+      503,
+    );
+  }
 
   return json(
     await setAdProviderEnabled(

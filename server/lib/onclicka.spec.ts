@@ -16,7 +16,6 @@ const { creditOnclickaReward, startOnclickaSession } =
 const { ONCLICKA_SPOT_ID } = await import("../../shared/onclicka.js");
 const { setAdProviderEnabled } = await import("./ad-provider-settings.js");
 const { schema } = await import("../db.js");
-const { MESOBE_PER_AD } = await import("../../shared/economics.js");
 
 function db() {
   return hoisted.db as ReturnType<typeof drizzle>;
@@ -31,30 +30,20 @@ describe("OnClickA rewarded views", () => {
     await setAdProviderEnabled("onclicka", true, "admin");
   });
 
-  it("credits one pending session once and ignores callback retries", async () => {
+  it("rejects sessions and rewards while callback authentication is unverified", async () => {
     const userId = "618273";
-    const response = await startOnclickaSession(userId);
-    const payload = await (response as Response).json();
-    expect(payload.sessionId).toBeDefined();
-
-    expect(await creditOnclickaReward(userId, ONCLICKA_SPOT_ID)).toEqual({
-      credited: true,
-      amount: MESOBE_PER_AD,
-    });
+    const response = (await startOnclickaSession(userId)) as Response;
+    expect(response.status).toBe(503);
     expect(await creditOnclickaReward(userId, ONCLICKA_SPOT_ID)).toEqual({
       credited: false,
-      reason: "cooldown",
+      reason: "provider_disabled",
     });
-    const [wallet] = await db()
-      .select()
-      .from(schema.mesobeWallets)
-      .where(eq(schema.mesobeWallets.telegramId, userId));
-    const ledger = await db()
-      .select()
-      .from(schema.rewardEvents)
-      .where(eq(schema.rewardEvents.telegramId, userId));
-    expect(wallet?.balance).toBe(MESOBE_PER_AD);
-    expect(ledger).toHaveLength(1);
+    expect(
+      await db()
+        .select()
+        .from(schema.mesobeWallets)
+        .where(eq(schema.mesobeWallets.telegramId, userId)),
+    ).toHaveLength(0);
   });
 
   it("does not credit an unknown spot or a user without a pending view", async () => {
@@ -64,7 +53,7 @@ describe("OnClickA rewarded views", () => {
     });
     expect(await creditOnclickaReward("718293", ONCLICKA_SPOT_ID)).toEqual({
       credited: false,
-      reason: "no_pending_session",
+      reason: "provider_disabled",
     });
   });
 });

@@ -10,6 +10,7 @@ const providers: {
   id: AdProvider | null;
   name: string;
   description: string;
+  locked?: boolean;
 }[] = [
   {
     id: "adsgram",
@@ -29,7 +30,9 @@ const providers: {
   {
     id: "onclicka",
     name: "Mesob Ad4",
-    description: "TMA rewarded video ads with server-confirmed rewards.",
+    description:
+      "Unavailable until OnClickA callback authentication is verified.",
+    locked: true,
   },
   {
     id: null,
@@ -99,7 +102,7 @@ export default function AdminAdProvidersRoute() {
         )}
         {settings.data && (
           <div className="admin-provider-grid">
-            {providers.map(({ id, name, description }) => {
+            {providers.map(({ id, name, description, locked }) => {
               const enabled = id ? settings.data[id] : false;
               return (
                 <article className="admin-provider-card" key={name}>
@@ -111,14 +114,16 @@ export default function AdminAdProvidersRoute() {
                     <span
                       className={`admin-provider-status${enabled ? " is-enabled" : ""}`}
                     >
-                      {id
-                        ? enabled
-                          ? "Enabled"
-                          : "Disabled"
-                        : "Setup pending"}
+                      {locked
+                        ? "Unavailable"
+                        : id
+                          ? enabled
+                            ? "Enabled"
+                            : "Disabled"
+                          : "Setup pending"}
                     </span>
                   </div>
-                  {id ? (
+                  {id && !locked ? (
                     <button
                       className={`admin-provider-toggle${enabled ? " is-enabled" : ""}`}
                       type="button"
@@ -143,7 +148,9 @@ export default function AdminAdProvidersRoute() {
                     </button>
                   ) : (
                     <p className="admin-provider-pending">
-                      Waiting for integration details
+                      {locked
+                        ? "Enable after callback authentication is verified."
+                        : "Waiting for integration details"}
                     </p>
                   )}
                 </article>

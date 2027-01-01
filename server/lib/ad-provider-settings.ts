@@ -25,6 +25,7 @@ export async function getAdProviderSettings(): Promise<AdProviderSettings> {
       settings[row.provider] = row.enabled;
     }
   }
+  settings.onclicka = false;
   return settings;
 }
 
@@ -44,6 +45,8 @@ export async function setAdProviderEnabled(
 }
 
 export async function isAdProviderEnabled(provider: AdProvider) {
+  if (provider === "onclicka") return false;
+
   const [row] = await getDb()
     .select({ enabled: adProviderSettings.enabled })
     .from(adProviderSettings)
