@@ -61,11 +61,15 @@ export function getChat(chatId: string) {
   return callBot<TelegramChat>("getChat", { chat_id: chatId });
 }
 
-export async function sendBroadcastText(chatId: string, text: string) {
+export async function sendTelegramMessage(chatId: string, text: string) {
   return callBot<{ message_id: number }>("sendMessage", {
     chat_id: chatId,
     text,
   });
+}
+
+export async function sendBroadcastText(chatId: string, text: string) {
+  return sendTelegramMessage(chatId, text);
 }
 
 export async function sendBroadcastPhoto(

@@ -7,6 +7,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 const hoisted = vi.hoisted(() => ({
   db: null as unknown,
   statuses: new Map<string, string>(),
+  sendTelegramMessage: vi.fn(),
 }));
 
 vi.mock("../db.js", async () => {
@@ -27,6 +28,7 @@ vi.mock("./telegram-bot.js", async () => {
     }),
     getChatMemberStatus: async (chatId: string, userId: string) =>
       hoisted.statuses.get(`${chatId}:${userId}`) ?? "left",
+    sendTelegramMessage: hoisted.sendTelegramMessage,
   };
 });
 
@@ -78,6 +80,7 @@ describe("social campaign escrow", () => {
     const instance = drizzle(client, { schema });
     await migrate(instance, { migrationsFolder: "./drizzle/migrations" });
     hoisted.db = instance;
+    hoisted.sendTelegramMessage.mockResolvedValue({ message_id: 1 });
     await instance
       .insert(mesobeWallets)
       .values({ telegramId: OWNER, balance: 1000 });
@@ -297,12 +300,51 @@ describe("social campaign escrow", () => {
       null,
     );
     expect(result).toEqual({ status: "approved", reward: 27 });
+    expect(hoisted.sendTelegramMessage).toHaveBeenLastCalledWith(
+      MEMBER_A,
+      expect.stringContaining("27 MESOBE has been added to your wallet."),
+    );
     expect(await balanceOf(MEMBER_A)).toBe(54);
     const [after] = await db()
       .select()
       .from(socialCampaigns)
       .where(eq(socialCampaigns.id, campaign.id));
     expect(after).toMatchObject({ completedCount: 1, escrowRemaining: 27 });
+  });
+
+  it("keeps an approved task and reward when Telegram notification fails", async () => {
+    const campaign = await createExternalCampaign(OWNER, {
+      kind: "instagram",
+      title: "Follow our Instagram",
+      taskUrl: "https://www.instagram.com/mesobe/",
+      targetJoins: 1,
+    });
+    await db().insert(socialTaskProofUploads).values({
+      id: "proof-notification-failure",
+      telegramId: "777",
+      telegramFileId: "file-notification-failure",
+      telegramChatId: "-100123",
+      telegramMessageId: 43,
+      mimeType: "image/png",
+      uploadedAt: Date.now(),
+      createdAt: Date.now(),
+    });
+    await submitSocialTaskProof("777", campaign.id, {
+      profileUsername: "member_777",
+      proofUploadId: "proof-notification-failure",
+    });
+    const [pending] = await db()
+      .select()
+      .from(socialTaskSubmissions)
+      .where(eq(socialTaskSubmissions.campaignId, campaign.id));
+
+    hoisted.sendTelegramMessage.mockRejectedValueOnce(
+      new Error("bot blocked by user"),
+    );
+    expect(
+      await reviewSocialTaskSubmission("admin-1", pending!.id, "approve", null),
+    ).toEqual({ status: "approved", reward: 27 });
+    expect(await balanceOf("777")).toBe(27);
   });
 
   it("uses separately configured rewards for new channel and bot tasks", async () => {

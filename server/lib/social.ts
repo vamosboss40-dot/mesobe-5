@@ -10,6 +10,7 @@ import {
   getBotId,
   getChat,
   getChatMemberStatus,
+  sendTelegramMessage,
   TelegramApiError,
 } from "./telegram-bot.js";
 
@@ -768,7 +769,7 @@ export async function reviewSocialTaskSubmission(
   action: "approve" | "reject",
   note: string | null,
 ) {
-  return getDb().transaction(async (tx) => {
+  const result = await getDb().transaction(async (tx) => {
     const [submission] = await tx
       .select()
       .from(socialTaskSubmissions)
@@ -881,8 +882,26 @@ export async function reviewSocialTaskSubmission(
       reward,
       `social:${claimId}`,
     );
-    return { status: "approved" as const, reward };
+    return {
+      status: "approved" as const,
+      reward,
+      telegramId: submission.telegramId,
+      taskTitle: campaign.chatTitle,
+    };
   });
+
+  if (result.status !== "approved") return result;
+  try {
+    await sendTelegramMessage(
+      result.telegramId,
+      `✅ Your task “${result.taskTitle}” was approved. ${result.reward} MESOBE has been added to your wallet.`,
+    );
+  } catch (error) {
+    console.warn("[social] approval notification failed", {
+      status: error instanceof TelegramApiError ? error.status : undefined,
+    });
+  }
+  return { status: result.status, reward: result.reward };
 }
 
 export async function claimJoinReward(telegramId: string, id: string) {
