@@ -2867,6 +2867,20 @@
   display: grid;
   gap: 14px;
 }
+.billboard-image-field {
+  align-content: start;
+}
+.billboard-admin-image-preview {
+  width: min(100%, 420px);
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid #315327;
+  border-radius: 10px;
+}
+.billboard-image-filename {
+  color: #9aac96;
+  font-size: 12px;
+}
 .billboard-admin-active {
   display: flex;
   align-items: center;

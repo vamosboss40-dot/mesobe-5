@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
+import { getTelegramInitData } from "@/lib/telegram";
 import { walletApi } from "@/lib/wallet";
 
 import type { BillboardSlide } from "../../shared/billboard";
@@ -18,6 +19,20 @@ function dateInput(value: number | null) {
   return new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
     .toISOString()
     .slice(0, 16);
+}
+
+async function uploadBillboardImage(file: File) {
+  const form = new FormData();
+  form.append("image", file);
+  const response = await fetch("/api/admin/billboard-image", {
+    method: "POST",
+    headers: { "x-telegram-init-data": getTelegramInitData() },
+    body: form,
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok)
+    throw new Error(result.error ?? "Billboard image upload failed.");
+  return result as { uploadId: string };
 }
 
 function slideDraft(
@@ -53,6 +68,9 @@ export default function AdminBillboardsRoute() {
   const access = useAdminAccess();
   const queryKey = ["admin-home-billboards"];
   const [drafts, setDrafts] = useState<Record<string, DraftSlide>>({});
+  const [imageFiles, setImageFiles] = useState<Record<string, File>>({});
+  const [uploadingSlideId, setUploadingSlideId] = useState<string | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [newSlide, setNewSlide] = useState<DraftSlide | null>(null);
   const slides = useQuery({
     queryKey,
@@ -66,6 +84,8 @@ export default function AdminBillboardsRoute() {
     onSuccess: (next) => {
       queryClient.setQueryData(queryKey, next);
       setDrafts({});
+      setImageFiles({});
+      setUploadError(null);
       setNewSlide(null);
     },
   });
@@ -80,6 +100,38 @@ export default function AdminBillboardsRoute() {
     else setDrafts((previous) => ({ ...previous, [id]: next }));
   }
 
+  async function submitSlide(slide: DraftSlide) {
+    const image = imageFiles[slide.id];
+    if (!image && !slide.imageUrl) {
+      setUploadError("Choose a JPEG or PNG image for this slide.");
+      return;
+    }
+    if (image && image.size > 10 * 1024 * 1024) {
+      setUploadError("Choose an image smaller than 10 MB.");
+      return;
+    }
+
+    setUploadError(null);
+    let imageUrl = slide.imageUrl;
+    if (image) {
+      setUploadingSlideId(slide.id);
+      try {
+        const uploaded = await uploadBillboardImage(image);
+        imageUrl = `/api/billboard-image?id=${uploaded.uploadId}`;
+      } catch (error) {
+        setUploadError(
+          error instanceof Error
+            ? error.message
+            : "Billboard image upload failed.",
+        );
+        setUploadingSlideId(null);
+        return;
+      }
+      setUploadingSlideId(null);
+    }
+    save.mutate({ ...slide, imageUrl });
+  }
+
   function slideForm(slide: AdminSlide | DraftSlide, isNew = false) {
     const value = drafts[slide.id] ?? slide;
     return (
@@ -88,7 +140,7 @@ export default function AdminBillboardsRoute() {
         key={slide.id}
         onSubmit={(event) => {
           event.preventDefault();
-          save.mutate(value);
+          void submitSlide(value);
         }}
       >
         <div className="admin-provider-card-head">
@@ -152,17 +204,34 @@ export default function AdminBillboardsRoute() {
               }
             />
           </label>
-          <label className="admin-reward-field">
-            Image URL (HTTPS)
+          <label className="admin-reward-field billboard-image-field">
+            Banner image (JPEG or PNG, up to 10 MB)
+            {value.imageUrl && (
+              <img
+                className="billboard-admin-image-preview"
+                src={value.imageUrl}
+                alt={`Current banner for ${value.title || value.id}`}
+              />
+            )}
             <input
-              type="url"
-              value={value.imageUrl}
-              placeholder="https://…"
-              required
-              onChange={(event) =>
-                patch(slide.id, value, { imageUrl: event.target.value })
-              }
+              type="file"
+              accept="image/jpeg,image/png"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                setImageFiles((previous) => {
+                  const next = { ...previous };
+                  if (file) next[slide.id] = file;
+                  else delete next[slide.id];
+                  return next;
+                });
+                setUploadError(null);
+                event.currentTarget.value = "";
+              }}
             />
+            <span className="billboard-image-filename">
+              {imageFiles[slide.id]?.name ??
+                (value.imageUrl ? "Current image saved" : "Select an image")}
+            </span>
           </label>
           <label className="admin-reward-field">
             Aspect ratio
@@ -306,9 +375,15 @@ export default function AdminBillboardsRoute() {
         <button
           className="admin-button admin-button-primary"
           type="submit"
-          disabled={save.isPending}
+          disabled={save.isPending || uploadingSlideId === slide.id}
         >
-          {save.isPending ? "Saving…" : isNew ? "Add slide" : "Save slide"}
+          {uploadingSlideId === slide.id
+            ? "Uploading image…"
+            : save.isPending
+              ? "Saving…"
+              : isNew
+                ? "Add slide"
+                : "Save slide"}
         </button>
       </form>
     );
@@ -326,6 +401,11 @@ export default function AdminBillboardsRoute() {
         {slides.isError && (
           <div className="admin-notice admin-notice-error" role="alert">
             Could not load Home billboard slides: {slides.error.message}
+          </div>
+        )}
+        {uploadError && (
+          <div className="admin-notice admin-notice-error" role="alert">
+            Could not upload image: {uploadError}
           </div>
         )}
         {save.isError && (

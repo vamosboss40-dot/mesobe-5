@@ -18,7 +18,8 @@ const {
   trackHomeBillboardEvent,
 } = await import("./home-billboard.js");
 const { schema } = await import("../db.js");
-const { isSafeBillboardAction } = await import("../../shared/billboard.js");
+const { isSafeBillboardAction, isSafeBillboardImage } =
+  await import("../../shared/billboard.js");
 type BillboardSlide = import("../../shared/billboard.js").BillboardSlide;
 
 function db() {
@@ -142,6 +143,21 @@ describe("Home billboard", () => {
         actionValue: "//evil.test",
         provider: null,
       }),
+    ).toBe(false);
+    expect(isSafeBillboardImage("https://images.example.test/banner.png")).toBe(
+      true,
+    );
+    expect(
+      isSafeBillboardImage(`/api/billboard-image?id=${crypto.randomUUID()}`),
+    ).toBe(true);
+    expect(isSafeBillboardImage("http://images.example.test/banner.png")).toBe(
+      false,
+    );
+    expect(isSafeBillboardImage("//evil.test/image.png")).toBe(false);
+    expect(
+      isSafeBillboardImage(
+        `/api/billboard-image?id=${crypto.randomUUID()}&id=${crypto.randomUUID()}`,
+      ),
     ).toBe(false);
   });
 });

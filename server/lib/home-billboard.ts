@@ -1,16 +1,22 @@
 import { and, asc, eq, isNull, or, sql } from "drizzle-orm";
 
 import type { BillboardSlide } from "../../shared/billboard.js";
-import { isSafeBillboardAction } from "../../shared/billboard.js";
+import {
+  isSafeBillboardAction,
+  isSafeBillboardImage,
+} from "../../shared/billboard.js";
 import { getDb, schema } from "../db.js";
+import { downloadTelegramFile } from "./telegram-bot.js";
 
-const { homeBillboardEvents, homeBillboardSlides } = schema;
+const { homeBillboardEvents, homeBillboardImageUploads, homeBillboardSlides } =
+  schema;
 
 function isLive(slide: BillboardSlide, now: number) {
   return (
     slide.isActive &&
     (slide.startAt === null || slide.startAt <= now) &&
     (slide.endAt === null || slide.endAt > now) &&
+    isSafeBillboardImage(slide.imageUrl) &&
     isSafeBillboardAction(slide)
   );
 }
@@ -36,8 +42,10 @@ export async function listHomeBillboardSlides(now = Date.now()) {
       asc(homeBillboardSlides.priority),
       asc(homeBillboardSlides.createdAt),
     );
-  return slides.filter((slide) =>
-    isSafeBillboardAction(slide as BillboardSlide),
+  return slides.filter(
+    (slide) =>
+      isSafeBillboardImage(slide.imageUrl) &&
+      isSafeBillboardAction(slide as BillboardSlide),
   );
 }
 
@@ -77,6 +85,30 @@ export async function listAdminBillboardSlides() {
     impressions: counts.get(slide.id)?.impressions ?? 0,
     clicks: counts.get(slide.id)?.clicks ?? 0,
   }));
+}
+
+export async function homeBillboardImageExists(uploadId: string) {
+  const [upload] = await getDb()
+    .select({ id: homeBillboardImageUploads.id })
+    .from(homeBillboardImageUploads)
+    .where(eq(homeBillboardImageUploads.id, uploadId))
+    .limit(1);
+  return upload !== undefined;
+}
+
+export async function getHomeBillboardImage(uploadId: string) {
+  const [upload] = await getDb()
+    .select({
+      telegramFileId: homeBillboardImageUploads.telegramFileId,
+      mimeType: homeBillboardImageUploads.mimeType,
+    })
+    .from(homeBillboardImageUploads)
+    .where(eq(homeBillboardImageUploads.id, uploadId));
+  if (!upload) return null;
+  return {
+    data: await downloadTelegramFile(upload.telegramFileId),
+    mimeType: upload.mimeType,
+  };
 }
 
 export async function saveHomeBillboardSlide(slide: BillboardSlide) {

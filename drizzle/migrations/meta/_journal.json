@@ -162,6 +162,13 @@
       "when": 1798831179393,
       "tag": "0022_military_silverclaw",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1798833265663,
+      "tag": "0023_add-home-billboard-image-uploads",
+      "breakpoints": true
     }
   ]
 }

@@ -17,6 +17,7 @@ export default createAuthPlugin({
     "/api/referrals",
     "/api/leaderboards",
     "/api/billboard",
+    "/api/billboard-image",
     "/api/games",
     "/api/social",
     "/api/admin",

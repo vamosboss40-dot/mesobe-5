@@ -486,3 +486,14 @@ export const homeBillboardEvents = pgTable(
     ),
   ],
 );
+
+export const homeBillboardImageUploads = pgTable(
+  "home_billboard_image_uploads",
+  {
+    id: text("id").primaryKey(),
+    createdBy: text("created_by").notNull(),
+    telegramFileId: text("telegram_file_id").notNull(),
+    mimeType: text("mime_type").notNull(),
+    uploadedAt: bigint("uploaded_at", { mode: "number" }).notNull(),
+  },
+);

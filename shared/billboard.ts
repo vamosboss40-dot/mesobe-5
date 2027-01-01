@@ -23,6 +23,30 @@ export type BillboardSlide = {
   endAt: number | null;
 };
 
+export function isSafeBillboardImage(imageUrl: string): boolean {
+  if (imageUrl.startsWith("/")) {
+    try {
+      const url = new URL(imageUrl, "https://mesobe.invalid");
+      return (
+        url.origin === "https://mesobe.invalid" &&
+        url.pathname === "/api/billboard-image" &&
+        [...url.searchParams.keys()].length === 1 &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          url.searchParams.get("id") ?? "",
+        )
+      );
+    } catch {
+      return false;
+    }
+  }
+  try {
+    const url = new URL(imageUrl);
+    return url.protocol === "https:" && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
+
 export function isSafeBillboardAction(
   slide: Pick<BillboardSlide, "actionType" | "actionValue" | "provider">,
 ): boolean {
