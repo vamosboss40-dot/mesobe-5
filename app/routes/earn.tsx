@@ -19,7 +19,7 @@ import { AdsgramGateLink } from "@/components/AdsgramGateLink";
 import { AdsgramTaskCard } from "@/components/earn/AdsgramTaskCard";
 import { showAd } from "@/lib/adsgram";
 import { loadGigaHubOfferWall } from "@/lib/gigahub";
-import type { GigaHubOfferWall } from "@/lib/gigahub";
+import type { GigaHubOfferWall, GigaHubRewardClaim } from "@/lib/gigahub";
 import { mesobeApi, useMesobeStatus } from "@/lib/mesobe";
 import { loadMonetagSdk } from "@/lib/monetag";
 import type { MonetagShow } from "@/lib/monetag";
@@ -199,12 +199,43 @@ export default function EarnRoute() {
     if (!gigaHubEnabled) return;
     let mounted = true;
     let sdk: GigaHubOfferWall | null = null;
-    const onRewardClaim = () => {
-      if (mounted) {
-        setGigaHubMessage(
-          "GigaHub offer claimed. MESOBE credit is not available until secure reward verification is configured.",
+    const handleRewardClaim = async (claim: GigaHubRewardClaim) => {
+      try {
+        const response = await fetch(appPath("/api/gigahub/reward"), {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-telegram-init-data": getTelegramInitData(),
+          },
+          body: JSON.stringify(claim),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.confirmationHash) {
+          throw new Error(
+            result.error ?? "GigaHub reward could not be verified.",
+          );
+        }
+        const confirmed = await sdk!.confirmReward(
+          claim.rewardId,
+          result.confirmationHash,
         );
+        if (!confirmed) {
+          throw new Error("GigaHub reward confirmation is still pending.");
+        }
+        await refetch();
+        if (mounted) setGigaHubMessage(`+${MESOBE_PER_AD} MESOBE added.`);
+      } catch (failure) {
+        if (mounted) {
+          setGigaHubMessage(
+            failure instanceof Error
+              ? failure.message
+              : "GigaHub reward could not be verified.",
+          );
+        }
       }
+    };
+    const onRewardClaim = (claim: GigaHubRewardClaim) => {
+      void handleRewardClaim(claim);
     };
     setGigaHubSdk(null);
     setGigaHubMessage("Loading GigaHub offerwall…");
@@ -215,6 +246,16 @@ export default function EarnRoute() {
         sdk.on("rewardClaim", onRewardClaim);
         setGigaHubSdk(sdk);
         setGigaHubMessage("GigaHub offerwall is ready.");
+        void sdk
+          .pending()
+          .then((claims) => Promise.all(claims.map(handleRewardClaim)))
+          .catch(() => {
+            if (mounted) {
+              setGigaHubMessage(
+                "GigaHub is ready; pending reward verification could not be loaded.",
+              );
+            }
+          });
       })
       .catch((failure: unknown) => {
         if (mounted) {
@@ -232,7 +273,7 @@ export default function EarnRoute() {
         sdk.close();
       }
     };
-  }, [gigaHubEnabled]);
+  }, [gigaHubEnabled, refetch]);
 
   useEffect(() => {
     if (!monetagEnabled) return;
@@ -1151,8 +1192,8 @@ export default function EarnRoute() {
                 {gigaHubMessage || "Preparing GigaHub offerwall…"}
               </p>
               <p className="giga-hub-reward-note">
-                Offerwall access is available. MESOBE rewards are not connected
-                until secure server verification is configured.
+                Each server-verified GigaHub offer claim earns {MESOBE_PER_AD}{" "}
+                MESOBE.
               </p>
               <button
                 className="watch-button tads-retry"

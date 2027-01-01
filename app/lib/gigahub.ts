@@ -1,9 +1,19 @@
+export type GigaHubRewardClaim = {
+  rewardId: string | number;
+  userId: string;
+  projectId: string | number;
+  amount: number;
+  hash: string;
+};
+
 export type GigaHubOfferWall = {
   open(): void;
   close(): void;
   hasOffers(): boolean;
-  on(event: string, handler: (data: unknown) => void): void;
-  off(event: string, handler: (data: unknown) => void): void;
+  pending(): Promise<GigaHubRewardClaim[]>;
+  confirmReward(rewardId: string | number, hash: string): Promise<boolean>;
+  on(event: string, handler: (data: GigaHubRewardClaim) => void): void;
+  off(event: string, handler: (data: GigaHubRewardClaim) => void): void;
 };
 
 type GigaHubLoader = (options: {

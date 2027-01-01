@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminShell, useAdminAccess } from "@/components/admin/AdminShell";
 import { walletApi } from "@/lib/wallet";
 
+import { MESOBE_PER_AD } from "../../shared/economics";
+
 type AdProvider = "adsgram" | "monetag" | "onclicka" | "tads" | "gigahub";
 type AdProviderSettings = Record<AdProvider, boolean>;
 
@@ -37,8 +39,7 @@ const providers: {
   {
     id: "gigahub",
     name: "Mesob Ad5",
-    description:
-      "GigaHub offerwall. Offers can be opened; MESOBE rewards are not connected.",
+    description: `GigaHub offerwall. Each server-verified offer earns ${MESOBE_PER_AD} MESOBE.`,
   },
 ];
 
