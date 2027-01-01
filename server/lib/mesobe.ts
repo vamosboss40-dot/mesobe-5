@@ -19,6 +19,7 @@ const { mesobeWallets, adViews, rewardEvents } = schema;
 
 const CAP_WINDOW_MS = 12 * 60 * 60 * 1000;
 const TASK_COOLDOWN_MS = 2 * 60 * 1000;
+const INTERSTITIAL_COOLDOWN_MS = 15 * 1000;
 const REPLAY_GAP_MS = 10 * 1000;
 const INIT_DATA_MAX_AGE_S = 24 * 60 * 60;
 
@@ -36,7 +37,7 @@ const RULES: Record<
     cap: 25,
     sessionMs: 10 * 60 * 1000,
     reward: MESOBE_PER_AD,
-    cooldownMs: 60 * 1000,
+    cooldownMs: INTERSTITIAL_COOLDOWN_MS,
   },
   task: {
     cap: 25,
@@ -246,7 +247,7 @@ export async function startSession(telegramId: string, adType: AdType) {
   }
   const last = credits[credits.length - 1]?.creditedAt ?? 0;
   if (now - last < cooldownMs) {
-    return json({ error: "Please wait a minute before the next ad." }, 429);
+    return json({ error: "Please wait 15 seconds before the next ad." }, 429);
   }
   if (
     adType === "spin" &&

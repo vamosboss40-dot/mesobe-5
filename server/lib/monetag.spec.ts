@@ -11,7 +11,8 @@ vi.mock("../db.js", async () => {
   return { schema, getDb: () => hoisted.db };
 });
 
-const { creditMonetagReward } = await import("./monetag.js");
+const { creditMonetagReward, startMonetagSession } =
+  await import("./monetag.js");
 const { setAdProviderEnabled } = await import("./ad-provider-settings.js");
 const { schema } = await import("../db.js");
 const { MONETAG_ZONE_ID } = await import("../../shared/monetag.js");
@@ -27,6 +28,27 @@ describe("Monetag reward postbacks", () => {
     await migrate(instance, { migrationsFolder: "./drizzle/migrations" });
     hoisted.db = instance;
     await setAdProviderEnabled("monetag", true, "admin");
+  });
+
+  it("allows another ad after 15 seconds", async () => {
+    const telegramId = "817264";
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      const started = await startMonetagSession(telegramId);
+      const { sessionId } = (await started.json()) as { sessionId: string };
+      await creditMonetagReward({
+        sessionId,
+        zoneId: MONETAG_ZONE_ID,
+        rewardEventType: "valued",
+      });
+      clock.mockReturnValue(now + 14_999);
+      expect((await startMonetagSession(telegramId)).status).toBe(429);
+      clock.mockReturnValue(now + 15_000);
+      expect((await startMonetagSession(telegramId)).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("credits a valued postback once per pending session", async () => {

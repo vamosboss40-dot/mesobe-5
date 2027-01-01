@@ -98,6 +98,22 @@ describe("creditPendingView", () => {
     expect(AD_USER_SHARE_ETB).toBeCloseTo(MESOBE_PER_AD * ETB_PER_MESOBE, 10);
   });
 
+  it("allows another interstitial after 15 seconds", async () => {
+    const telegramId = "535353";
+    const now = Date.now();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+    try {
+      await startSession(telegramId, "int");
+      expect(await creditPendingView(telegramId, "int", "adsgram")).toBe(true);
+      clock.mockReturnValue(now + 14_999);
+      expect((await startSession(telegramId, "int")).status).toBe(429);
+      clock.mockReturnValue(now + 15_000);
+      expect((await startSession(telegramId, "int")).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
   it("does not expose a gate placement that collides with a reward block", async () => {
     const previousGateId = process.env.ADSGRAM_GATE_BLOCK_ID;
     process.env.ADSGRAM_GATE_BLOCK_ID = "int-68805";

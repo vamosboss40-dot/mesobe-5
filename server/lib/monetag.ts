@@ -10,7 +10,7 @@ import { creditReferrerCommission } from "./referrals.js";
 const { adViews, mesobeWallets, rewardEvents } = schema;
 const WINDOW_MS = 12 * 60 * 60 * 1000;
 const SESSION_MS = 10 * 60 * 1000;
-const COOLDOWN_MS = 60 * 1000;
+const COOLDOWN_MS = 15 * 1000;
 const DAILY_CAP = 25;
 
 export async function startMonetagSession(telegramId: string) {
@@ -57,7 +57,7 @@ export async function startMonetagSession(telegramId: string) {
   const lastCreditedAt = credited[credited.length - 1]?.creditedAt ?? 0;
   if (now - lastCreditedAt < COOLDOWN_MS) {
     return json(
-      { error: "Please wait a minute before the next Mesob Ad2 ad." },
+      { error: "Please wait 15 seconds before the next Mesob Ad2 ad." },
       429,
     );
   }
