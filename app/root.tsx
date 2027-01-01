@@ -102,6 +102,7 @@ const PUBLIC_PATHS = [
   "/tasks",
   "/earn",
   "/refer",
+  "/leaderboard",
   "/profile",
   "/admin",
   "/admin/deposits",
